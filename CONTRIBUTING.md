@@ -52,16 +52,19 @@ All documentation, comments, configuration text, commit messages, and pull reque
 
 - Build tool: Apache Maven via `./mvnw` on Unix or `.\mvnw.cmd` on Windows.
 - Target bytecode: Java 17 (`--release 17`), supporting Java 17 through Java 25 runtimes.
+- Local git hooks: Running any Maven lifecycle command (for example `./mvnw initialize`) installs JVM-native POSIX hooks from `config/git-hooks/` via `git-build-hook-maven-plugin`. No Python, Rust, or Node.js tools are required.
+  - `pre-commit`: Blocks direct commits to `main` and runs `./mvnw -B spotless:check checkstyle:check`.
+  - `commit-msg`: Validates Conventional Commits syntax and subject length.
 - Local verification command:
 
 ```bash
-./mvnw spotless:check checkstyle:check spotbugs:check verify
+./mvnw -B clean verify spotless:check checkstyle:check spotbugs:check
 ```
 
 On Windows:
 
 ```powershell
-.\mvnw.cmd spotless:check checkstyle:check spotbugs:check verify
+.\mvnw.cmd -B clean verify spotless:check checkstyle:check spotbugs:check
 ```
 
 To apply formatting automatically:
@@ -73,13 +76,13 @@ To apply formatting automatically:
 ## 5. Minecraft Architecture Principles
 
 - Maintain Spigot API compatibility across Spigot, Paper, Purpur, Gale, LeafMC, and Folia for Minecraft `1.20.4` through `26.x`.
-- Route all scheduled work and teleports through the Folia-compatible scheduler abstraction instead of calling `BukkitRunnable` directly.
+- Route all scheduled work through the Folia-compatible `TaskScheduler` abstraction instead of calling `BukkitRunnable` directly.
 - Verify `player.isOnline()` before interacting with players inside asynchronous or delayed callbacks.
 - Clean up session state, scheduled tasks, storage connections, and metrics in `onDisable()`.
 
 ## 6. Pull Request Process
 
 1. Rebase your working branch on the latest `main`.
-2. Run `./mvnw spotless:check checkstyle:check spotbugs:check verify`.
+2. Run `./mvnw -B clean verify spotless:check checkstyle:check spotbugs:check`.
 3. Open a pull request against `main` and complete every item in the pull request template.
 4. Reference related issues using `Closes #<number>`.

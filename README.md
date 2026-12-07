@@ -5,19 +5,18 @@
 [![Modrinth](https://img.shields.io/badge/Modrinth-FirstJoinRTP-00AF5C?logo=modrinth&logoColor=white)](https://modrinth.com/plugin/naf-firstjoinrtp-plugin)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-FirstJoinRTP teleports new players to a safe random location upon their first entry into configured worlds and runs ordered post-teleport actions such as native spawnpoint assignment, commands, and player feedback. It supports Spigot, Paper, Purpur, Gale, LeafMC, and Folia across Minecraft `1.20.4` through `26.x`.
+FirstJoinRTP teleports new players to a random location upon their first entry into configured worlds by dispatching a configurable RTP command, then runs ordered post-teleport actions such as native spawnpoint assignment, commands, and player feedback. It supports Spigot, Paper, Purpur, Gale, LeafMC, and Folia across Minecraft `1.20.4` through `26.x`.
 
 ## Features
 
-- Hybrid RTP engine supporting built-in Folia-safe asynchronous `NATIVE` random teleportation and external `COMMAND` delegation.
-- Verified `COMMAND` presets embedded directly in `config.yml` for vanilla `spreadplayers`, CMI, BetterRTP, HuskHomes, and EssentialsX.
+- Command-delegated RTP engine with verified configuration presets embedded in `config.yml` for vanilla `spreadplayers`, CMI, BetterRTP, HuskHomes, and EssentialsX.
 - Deterministic RTP state machine (`PENDING`, `AWAITING_TELEPORT`, `GRACE_PERIOD`, `COMPLETED`) preventing duplicate post-teleport triggers.
-- Pluggable `PDC` and local `SQLITE` (`plugins/FirstJoinRTP/data.db`) storage backends with automatic recognition of legacy `v1.7` `rtp_completed` PDC flags and multi-world tracking.
+- Local SQLite storage (`plugins/FirstJoinRTP/data.db`) tracking per-world player completion state with offline player status and reset support.
 - Configurable player protections during teleportation and grace periods: visibility hiding, damage cancellation, mob target cancellation, and optional temporary blindness.
 - Ordered post-RTP action pipeline supporting native spawnpoint assignment, `[CONSOLE]` and `[PLAYER]` commands with `%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%yaw%`, and `%pitch%` placeholders, plus chat, title, subtitle, actionbar, and sound feedback.
 - Administrative `/firstjoinrtp` command with granular permissions and tab completion.
-- Automatic backup of `v1.x` `config.yml` to `config.yml.v1.bak` when upgrading to `v2.0.0`.
-- Optional bStats telemetry (Plugin ID `35923`) reporting active RTP mode and storage backend.
+- Automatic backup of incompatible `config.yml` schemas to `config.yml.bak` before writing a fresh configuration.
+- Standard bStats telemetry enabled in release builds and disabled by default in local development builds.
 
 ## Compatibility
 
@@ -37,11 +36,11 @@ FirstJoinRTP teleports new players to a safe random location upon their first en
 
 | Command | Permission | Description |
 |---|---|---|
-| `/firstjoinrtp reload` | `firstjoinrtp.admin.reload` | Reloads `config.yml` and updates storage if changed. |
-| `/firstjoinrtp status <player> [world]` | `firstjoinrtp.admin.status` | Displays per-world completion status for a player. |
-| `/firstjoinrtp reset <player> [world]` | `firstjoinrtp.admin.reset` | Resets completion state for one world or all worlds. |
+| `/firstjoinrtp reload` | `firstjoinrtp.admin.reload` | Reloads `config.yml` and reinitializes SQLite storage if the database file changed. |
+| `/firstjoinrtp status <player> [world]` | `firstjoinrtp.admin.status` | Displays per-world completion status for an online or offline player. |
+| `/firstjoinrtp reset <player> [world]` | `firstjoinrtp.admin.reset` | Resets completion state for one world or all worlds for an online or offline player. |
 | `/firstjoinrtp trigger <player> [world]` | `firstjoinrtp.admin.trigger` | Manually triggers RTP for an online player. |
-| `/firstjoinrtp version` | `firstjoinrtp.admin.version` | Displays plugin version, active RTP mode, and storage backend. |
+| `/firstjoinrtp version` | `firstjoinrtp.admin.version` | Displays the installed plugin version. |
 
 Additional permission nodes:
 
@@ -70,7 +69,7 @@ On Windows:
 .\mvnw.cmd clean verify spotless:check checkstyle:check spotbugs:check
 ```
 
-The shaded plugin jar is written to `target/FirstJoinRTP-2.0.0.jar`.
+The shaded plugin jar is written to `target/FirstJoinRTP-2.0.0.jar`. Local builds default `bstats.plugin.id` to `0` so telemetry stays disabled during development.
 
 To run local headless smoke tests against Paper or Folia:
 
