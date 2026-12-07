@@ -20,7 +20,7 @@ class MetricsManagerTest {
 
     @Test
     void parsesValidAndInvalidPluginIds() {
-        assertEquals(35923, MetricsManager.loadPluginId(streamOf("bstats.plugin.id=35923\n")));
+        assertEquals(12345, MetricsManager.loadPluginId(streamOf("bstats.plugin.id=12345\n")));
         assertEquals(0, MetricsManager.loadPluginId(streamOf("bstats.plugin.id=0\n")));
         assertEquals(0, MetricsManager.loadPluginId(streamOf("bstats.plugin.id=-5\n")));
         assertEquals(0, MetricsManager.loadPluginId(streamOf("bstats.plugin.id=invalid\n")));

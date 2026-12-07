@@ -1,12 +1,12 @@
 package com.naipret.firstjoinrtp.storage;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.AfterEach;
@@ -47,14 +47,14 @@ class SqliteStorageTest {
 
         assertTrue(storage.hasCompleted(playerId, "world"));
         assertTrue(storage.hasCompleted(playerId, "RESOURCE"));
-        assertEquals(Set.of("world", "resource"), storage.getCompletedWorlds(playerId));
 
         storage.reset(playerId, "world");
         assertFalse(storage.hasCompleted(playerId, "world"));
         assertTrue(storage.hasCompleted(playerId, "resource"));
 
         storage.reset(playerId, null);
-        assertTrue(storage.getCompletedWorlds(playerId).isEmpty());
+        assertFalse(storage.hasCompleted(playerId, "world"));
+        assertFalse(storage.hasCompleted(playerId, "resource"));
     }
 
     @Test
@@ -66,6 +66,14 @@ class SqliteStorageTest {
 
         assertFalse(storage.hasCompleted(null, "world"));
         assertFalse(storage.hasCompleted(playerId, ""));
-        assertTrue(storage.getCompletedWorlds(null).isEmpty());
+    }
+
+    @Test
+    void failsCleanlyWhenDatabasePathIsDirectory() throws IOException {
+        Path dirPath = Files.createDirectory(tempDir.resolve("not-a-file"));
+        SqliteStorage invalid = new SqliteStorage(dirPath.toFile(), Logger.getLogger("SqliteStorageTest-invalid"));
+
+        assertThrows(IOException.class, invalid::initialize);
+        assertFalse(invalid.hasCompleted(UUID.randomUUID(), "world"));
     }
 }

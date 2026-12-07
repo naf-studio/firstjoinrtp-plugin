@@ -1,7 +1,6 @@
 package com.naipret.firstjoinrtp.storage;
 
 import java.io.IOException;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,12 +44,4 @@ public interface PlayerStateStorage {
      * @param worldName Target world name, or null to reset all worlds.
      */
     void reset(UUID playerId, String worldName);
-
-    /**
-     * Returns the set of normalized world names where a player UUID has completed RTP.
-     *
-     * @param playerId Player UUID.
-     * @return Set of completed world names.
-     */
-    Set<String> getCompletedWorlds(UUID playerId);
 }

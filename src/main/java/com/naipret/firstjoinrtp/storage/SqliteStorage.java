@@ -8,10 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -29,9 +26,6 @@ public class SqliteStorage implements PlayerStateStorage {
 
     private static final String SELECT_ONE_SQL =
             "SELECT 1 FROM player_rtp_state WHERE player_uuid = ? AND world_name = ?";
-
-    private static final String SELECT_WORLDS_SQL =
-            "SELECT world_name FROM player_rtp_state WHERE player_uuid = ?";
 
     private static final String UPSERT_SQL =
             "INSERT OR REPLACE INTO player_rtp_state (player_uuid, world_name, completed_at) VALUES (?, ?, ?)";
@@ -74,6 +68,7 @@ public class SqliteStorage implements PlayerStateStorage {
             } catch (ClassNotFoundException ex) {
                 throw new IOException("SQLite JDBC driver (org.sqlite.JDBC) is not available.", ex);
             } catch (SQLException ex) {
+                shutdown();
                 throw new IOException("Failed to initialize SQLite database at " + databaseFile.getAbsolutePath(), ex);
             }
         }
@@ -162,30 +157,6 @@ public class SqliteStorage implements PlayerStateStorage {
             } catch (SQLException ex) {
                 logger.severe("SQLite delete failed in reset: " + ex.getMessage());
             }
-        }
-    }
-
-    @Override
-    public Set<String> getCompletedWorlds(UUID playerId) {
-        if (playerId == null) {
-            return Collections.emptySet();
-        }
-        synchronized (lock) {
-            if (connection == null) {
-                return Collections.emptySet();
-            }
-            Set<String> worlds = new LinkedHashSet<>();
-            try (PreparedStatement stmt = connection.prepareStatement(SELECT_WORLDS_SQL)) {
-                stmt.setString(1, playerId.toString());
-                try (ResultSet rs = stmt.executeQuery()) {
-                    while (rs.next()) {
-                        worlds.add(rs.getString(1));
-                    }
-                }
-            } catch (SQLException ex) {
-                logger.severe("SQLite query failed in getCompletedWorlds: " + ex.getMessage());
-            }
-            return Collections.unmodifiableSet(worlds);
         }
     }
 

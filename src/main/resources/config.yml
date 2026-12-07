@@ -143,7 +143,7 @@ post-rtp:
 # All chat and console messages are configurable here.
 # Color codes use standard ampersand notation (for example &a, &c, &e, &7).
 # Placeholders vary by message: %player%, %world%, %x%, %y%, %z%, %yaw%,
-# %pitch%, %version%, %worlds%, %reason%, %label%.
+# %pitch%, %version%, %reason%, %label%.
 messages:
   prefix: "&8[&6FirstJoinRTP&8] &r"
 
