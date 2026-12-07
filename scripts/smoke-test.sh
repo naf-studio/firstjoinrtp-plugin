@@ -106,8 +106,8 @@ if ! grep -Eq "FirstJoinRTP v[0-9]+\.[0-9]+\.[0-9]+ enabled" "${CLEAN_LOG_FILE}"
     exit 1
 fi
 
-if ! grep -q "Mode: NATIVE" "${CLEAN_LOG_FILE}"; then
-    echo "Expected '/firstjoinrtp version' output ('Mode: NATIVE') was not found." >&2
+if ! grep -Eq "\[FirstJoinRTP\] FirstJoinRTP v[0-9]+\.[0-9]+\.[0-9]+" "${CLEAN_LOG_FILE}"; then
+    echo "Expected '/firstjoinrtp version' output was not found." >&2
     cat "${CLEAN_LOG_FILE}" >&2
     exit 1
 fi

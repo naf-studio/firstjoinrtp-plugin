@@ -51,7 +51,6 @@ public class MetricsManager {
         }
         try {
             Metrics instance = new Metrics(plugin, pluginId);
-            instance.addCustomChart(new SimplePie("rtp_mode", () -> configSupplier.get().rtp().mode().name()));
             instance.addCustomChart(
                     new SimplePie("storage_backend", () -> configSupplier.get().storage().type().name()));
             this.metrics = instance;

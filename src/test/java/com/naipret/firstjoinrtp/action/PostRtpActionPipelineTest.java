@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.naipret.firstjoinrtp.config.PluginConfig;
-import com.naipret.firstjoinrtp.config.RtpMode;
 import com.naipret.firstjoinrtp.config.StorageType;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import java.util.ArrayList;
@@ -133,11 +132,9 @@ class PostRtpActionPipelineTest {
                 new PluginConfig.GeneralConfig(List.of("world"), false, false),
                 new PluginConfig.StorageConfig(StorageType.PDC, "data.db"),
                 new PluginConfig.RtpConfig(
-                        RtpMode.NATIVE,
                         10L,
                         15L,
                         10,
-                        new PluginConfig.NativeRtpConfig(0, 0, 100, 500, 10, true, -60, 256, Set.of(), Set.of()),
                         new PluginConfig.CommandRtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%",
                                 Set.of())),
                 new PluginConfig.ProtectionConfig(true, true, true, false, 60, 40L),

@@ -9,7 +9,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -28,17 +27,6 @@ public class ConfigManager {
     public static final String EXPECTED_CONFIG_VERSION = "2.0.0";
     public static final String CONFIG_FILE_NAME = "config.yml";
     public static final String V1_BACKUP_FILE_NAME = "config.yml.v1.bak";
-
-    private static final List<String> DEFAULT_UNSAFE_BLOCKS = List.of(
-            "LAVA", "WATER", "MAGMA_BLOCK", "CACTUS", "FIRE", "SOUL_FIRE",
-            "CAMPFIRE", "SOUL_CAMPFIRE", "POWDER_SNOW", "SWEET_BERRY_BUSH",
-            "WITHER_ROSE", "POINTED_DRIPSTONE", "COBWEB", "KELP",
-            "KELP_PLANT", "SEAGRASS", "TALL_SEAGRASS");
-
-    private static final List<String> DEFAULT_UNSAFE_BIOMES = List.of(
-            "OCEAN", "DEEP_OCEAN", "COLD_OCEAN", "DEEP_COLD_OCEAN",
-            "FROZEN_OCEAN", "DEEP_FROZEN_OCEAN", "LUKEWARM_OCEAN",
-            "DEEP_LUKEWARM_OCEAN", "WARM_OCEAN", "RIVER", "FROZEN_RIVER");
 
     private final File dataFolder;
     private final Supplier<InputStream> defaultConfigSupplier;
@@ -168,32 +156,9 @@ public class ConfigManager {
         }
         PluginConfig.StorageConfig storage = new PluginConfig.StorageConfig(storageType, sqliteFile.trim());
 
-        RtpMode rtpMode = parseEnum(
-                yaml.getString("rtp.mode", "NATIVE"), RtpMode.class, RtpMode.NATIVE, "rtp.mode");
         long initialDelayTicks = Math.max(0L, yaml.getLong("rtp.initial-delay-ticks", 10L));
         long timeoutSeconds = Math.max(1L, yaml.getLong("rtp.timeout-seconds", 15L));
         int minDistanceBlocks = Math.max(0, yaml.getInt("rtp.min-teleport-distance-blocks", 10));
-
-        int centerX = yaml.getInt("rtp.native.center-x-blocks", 0);
-        int centerZ = yaml.getInt("rtp.native.center-z-blocks", 0);
-        int minRadius = Math.max(0, yaml.getInt("rtp.native.min-radius-blocks", 150));
-        int maxRadius = Math.max(minRadius + 1, yaml.getInt("rtp.native.max-radius-blocks", 5000));
-        int maxAttempts = Math.max(1, yaml.getInt("rtp.native.max-attempts", 25));
-        boolean respectBorder = yaml.getBoolean("rtp.native.respect-world-border", true);
-        int minY = yaml.getInt("rtp.native.min-y-blocks", -60);
-        int maxY = yaml.getInt("rtp.native.max-y-blocks", 256);
-        if (maxY <= minY) {
-            logger.warning("rtp.native.max-y-blocks must exceed min-y-blocks; resetting to [-60, 256].");
-            minY = -60;
-            maxY = 256;
-        }
-        Set<String> unsafeBlocks = parseUppercaseSet(
-                yaml, "rtp.native.unsafe-blocks", DEFAULT_UNSAFE_BLOCKS);
-        Set<String> unsafeBiomes = parseUppercaseSet(
-                yaml, "rtp.native.unsafe-biomes", DEFAULT_UNSAFE_BIOMES);
-        PluginConfig.NativeRtpConfig nativeConfig = new PluginConfig.NativeRtpConfig(
-                centerX, centerZ, minRadius, maxRadius, maxAttempts, respectBorder,
-                minY, maxY, Collections.unmodifiableSet(unsafeBlocks), Collections.unmodifiableSet(unsafeBiomes));
 
         String dispatchCommand = yaml.getString(
                 "rtp.command.dispatch-command", "[CONSOLE] spreadplayers 0 0 150 10000 false %player%");
@@ -205,7 +170,7 @@ public class ConfigManager {
                 dispatchCommand.trim(), Collections.unmodifiableSet(allowedCauses));
 
         PluginConfig.RtpConfig rtp = new PluginConfig.RtpConfig(
-                rtpMode, initialDelayTicks, timeoutSeconds, minDistanceBlocks, nativeConfig, commandConfig);
+                initialDelayTicks, timeoutSeconds, minDistanceBlocks, commandConfig);
 
         boolean hidePlayer = yaml.getBoolean("protection.hide-player", true);
         boolean preventDamage = yaml.getBoolean("protection.prevent-damage", true);
@@ -285,14 +250,14 @@ public class ConfigManager {
                 yaml.getString("messages.command.trigger-already-active",
                         "&cPlayer %player% already has an active RTP sequence."),
                 yaml.getString("messages.command.version-info",
-                        "&eFirstJoinRTP v%version% &7| Mode: &f%mode% &7| Storage: &f%storage%"));
+                        "&eFirstJoinRTP v%version% &7| Storage: &f%storage%"));
 
         PluginConfig.ConsoleMessages consoleMessages = new PluginConfig.ConsoleMessages(
                 yaml.getString("messages.console.config-migrated-v1",
                         "Detected v1.x config.yml. Backed up legacy configuration to config.yml.v1.bak "
                                 + "and generated v2.0.0 config.yml."),
                 yaml.getString("messages.console.rtp-started",
-                        "Initiating first-join RTP for %player% in world %world% using %mode% mode."),
+                        "Initiating first-join RTP for %player% in world %world%."),
                 yaml.getString("messages.console.rtp-completed",
                         "Completed first-join RTP for %player% at %x%, %y%, %z% in world %world%."),
                 yaml.getString("messages.console.rtp-failed",
@@ -317,17 +282,6 @@ public class ConfigManager {
             logger.warning("Invalid value '" + raw + "' for " + key + "; defaulting to " + fallback.name() + ".");
             return fallback;
         }
-    }
-
-    private Set<String> parseUppercaseSet(FileConfiguration yaml, String path, List<String> defaults) {
-        List<String> values = yaml.isList(path) ? yaml.getStringList(path) : defaults;
-        Set<String> result = new LinkedHashSet<>();
-        for (String item : values) {
-            if (item != null && !item.isBlank()) {
-                result.add(item.trim().toUpperCase(Locale.ROOT));
-            }
-        }
-        return result;
     }
 
     private Set<PlayerTeleportEvent.TeleportCause> parseTeleportCauses(FileConfiguration yaml) {

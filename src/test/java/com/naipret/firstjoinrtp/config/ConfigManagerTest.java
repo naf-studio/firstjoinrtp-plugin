@@ -37,11 +37,9 @@ class ConfigManagerTest {
         assertFalse(config.general().skipExistingPlayers());
         assertEquals(StorageType.PDC, config.storage().type());
         assertEquals("data.db", config.storage().sqliteFile());
-        assertEquals(RtpMode.NATIVE, config.rtp().mode());
         assertEquals(10L, config.rtp().initialDelayTicks());
         assertEquals(15L, config.rtp().timeoutSeconds());
-        assertTrue(config.rtp().nativeConfig().isUnsafeBlock("LAVA"));
-        assertTrue(config.rtp().nativeConfig().isUnsafeBiome("OCEAN"));
+        assertEquals(10, config.rtp().minTeleportDistanceBlocks());
         assertTrue(config.postRtp().setNativeSpawnpoint());
         assertTrue(Files.exists(tempDir.resolve("config.yml")));
         assertFalse(Files.exists(tempDir.resolve("config.yml.v1.bak")));
@@ -95,16 +93,9 @@ class ConfigManagerTest {
                   sqlite:
                     file: ""
                 rtp:
-                  mode: "UNKNOWN_MODE"
                   initial-delay-ticks: -5
                   timeout-seconds: 0
                   min-teleport-distance-blocks: -10
-                  native:
-                    min-radius-blocks: -100
-                    max-radius-blocks: 0
-                    max-attempts: 0
-                    min-y-blocks: 100
-                    max-y-blocks: 50
                   command:
                     dispatch-command: ""
                     allowed-causes:
@@ -119,15 +110,9 @@ class ConfigManagerTest {
         assertTrue(config.general().skipExistingPlayers());
         assertEquals(StorageType.PDC, config.storage().type());
         assertEquals("data.db", config.storage().sqliteFile());
-        assertEquals(RtpMode.NATIVE, config.rtp().mode());
         assertEquals(0L, config.rtp().initialDelayTicks());
         assertEquals(1L, config.rtp().timeoutSeconds());
         assertEquals(0, config.rtp().minTeleportDistanceBlocks());
-        assertEquals(0, config.rtp().nativeConfig().minRadiusBlocks());
-        assertEquals(1, config.rtp().nativeConfig().maxRadiusBlocks());
-        assertEquals(1, config.rtp().nativeConfig().maxAttempts());
-        assertEquals(-60, config.rtp().nativeConfig().minYBlocks());
-        assertEquals(256, config.rtp().nativeConfig().maxYBlocks());
         assertEquals(3, config.rtp().commandConfig().allowedCauses().size());
 
         String updatedYaml = """
@@ -139,7 +124,8 @@ class ConfigManagerTest {
                 storage:
                   type: "SQLITE"
                 rtp:
-                  mode: "COMMAND"
+                  command:
+                    dispatch-command: "[CONSOLE] cmi rt %player% %world%"
                 """;
         Files.writeString(configPath, updatedYaml, StandardCharsets.UTF_8);
 
@@ -148,7 +134,7 @@ class ConfigManagerTest {
         assertTrue(reloaded.general().isTargetWorld("SURVIVAL"));
         assertFalse(reloaded.general().isTargetWorld("world_nether"));
         assertEquals(StorageType.SQLITE, reloaded.storage().type());
-        assertEquals(RtpMode.COMMAND, reloaded.rtp().mode());
+        assertEquals("[CONSOLE] cmi rt %player% %world%", reloaded.rtp().commandConfig().dispatchCommand());
     }
 
     private ConfigManager createManager(Logger logger) {

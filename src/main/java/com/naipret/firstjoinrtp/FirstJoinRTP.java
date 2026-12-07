@@ -80,8 +80,7 @@ public class FirstJoinRTP extends JavaPlugin {
         metricsManager.start();
 
         getLogger().info("FirstJoinRTP v" + getDescription().getVersion()
-                + " enabled (mode=" + config.rtp().mode()
-                + ", storage=" + config.storage().type() + ").");
+                + " enabled (storage=" + config.storage().type() + ").");
     }
 
     @Override

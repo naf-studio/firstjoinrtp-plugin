@@ -3,16 +3,16 @@ package com.naipret.firstjoinrtp.scheduler;
 import com.tcoded.folialib.FoliaLib;
 import com.tcoded.folialib.impl.PlatformScheduler;
 import com.tcoded.folialib.wrapper.task.WrappedTask;
-import java.util.concurrent.CompletableFuture;
-import org.bukkit.Location;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * {@link TaskScheduler} implementation backed by FoliaLib for Spigot, Paper, and Folia compatibility.
  */
 public class FoliaTaskScheduler implements TaskScheduler {
+
+    private static final Runnable NO_OP = () -> {
+    };
 
     private final PlatformScheduler scheduler;
 
@@ -38,23 +38,6 @@ public class FoliaTaskScheduler implements TaskScheduler {
     }
 
     @Override
-    public void runAsync(Runnable task) {
-        scheduler.runAsync(wrapped -> task.run());
-    }
-
-    @Override
-    public void runAtLocation(Location location, Runnable task) {
-        scheduler.runAtLocation(location, wrapped -> task.run());
-    }
-
-    @Override
-    public ScheduledTaskHandle runAtLocationLater(Location location, Runnable task, long delayTicks) {
-        long safeDelay = Math.max(1L, delayTicks);
-        WrappedTask wrapped = scheduler.runAtLocationLater(location, task, safeDelay);
-        return wrap(wrapped);
-    }
-
-    @Override
     public void runAtEntity(Entity entity, Runnable task) {
         scheduler.runAtEntity(entity, wrapped -> task.run());
     }
@@ -62,15 +45,8 @@ public class FoliaTaskScheduler implements TaskScheduler {
     @Override
     public ScheduledTaskHandle runAtEntityLater(Entity entity, Runnable task, long delayTicks) {
         long safeDelay = Math.max(1L, delayTicks);
-        WrappedTask wrapped = scheduler.runAtEntityLater(entity, task, () -> {
-            // Entity retired before task execution; no action required.
-        }, safeDelay);
+        WrappedTask wrapped = scheduler.runAtEntityLater(entity, task, NO_OP, safeDelay);
         return wrap(wrapped);
-    }
-
-    @Override
-    public CompletableFuture<Boolean> teleportAsync(Player player, Location location) {
-        return scheduler.teleportAsync(player, location);
     }
 
     @Override
@@ -106,7 +82,6 @@ public class FoliaTaskScheduler implements TaskScheduler {
     private static final class NoOpTaskHandle implements ScheduledTaskHandle {
         @Override
         public void cancel() {
-            // No underlying task to cancel.
         }
 
         @Override

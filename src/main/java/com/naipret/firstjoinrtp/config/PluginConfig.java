@@ -1,7 +1,6 @@
 package com.naipret.firstjoinrtp.config;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
@@ -68,67 +67,16 @@ public record PluginConfig(
     /**
      * Random teleport configuration.
      *
-     * @param mode Active RTP provider mode.
      * @param initialDelayTicks Ticks to wait before initiating RTP.
      * @param timeoutSeconds Maximum seconds before cancelling an active RTP sequence.
-     * @param minTeleportDistanceBlocks Minimum travel distance for command mode detection.
-     * @param nativeConfig Settings for native asynchronous RTP.
+     * @param minTeleportDistanceBlocks Minimum travel distance for teleport detection.
      * @param commandConfig Settings for external command RTP.
      */
     public record RtpConfig(
-            RtpMode mode,
             long initialDelayTicks,
             long timeoutSeconds,
             int minTeleportDistanceBlocks,
-            NativeRtpConfig nativeConfig,
             CommandRtpConfig commandConfig) {
-    }
-
-    /**
-     * Native asynchronous RTP settings.
-     *
-     * @param centerXBlocks Center X coordinate in blocks.
-     * @param centerZBlocks Center Z coordinate in blocks.
-     * @param minRadiusBlocks Minimum search radius in blocks.
-     * @param maxRadiusBlocks Maximum search radius in blocks.
-     * @param maxAttempts Maximum candidate coordinate checks.
-     * @param respectWorldBorder Whether to clamp search bounds to the world border.
-     * @param minYBlocks Minimum Y level to scan.
-     * @param maxYBlocks Maximum Y level to scan.
-     * @param unsafeBlocks Uppercase material names rejected during ground checks.
-     * @param unsafeBiomes Uppercase biome names rejected during location selection.
-     */
-    public record NativeRtpConfig(
-            int centerXBlocks,
-            int centerZBlocks,
-            int minRadiusBlocks,
-            int maxRadiusBlocks,
-            int maxAttempts,
-            boolean respectWorldBorder,
-            int minYBlocks,
-            int maxYBlocks,
-            Set<String> unsafeBlocks,
-            Set<String> unsafeBiomes) {
-
-        /**
-         * Checks whether a material name is configured as unsafe.
-         *
-         * @param materialName Material enum name.
-         * @return True if unsafe.
-         */
-        public boolean isUnsafeBlock(String materialName) {
-            return materialName != null && unsafeBlocks.contains(materialName.toUpperCase(Locale.ROOT));
-        }
-
-        /**
-         * Checks whether a biome name is configured as unsafe.
-         *
-         * @param biomeName Biome enum name.
-         * @return True if unsafe.
-         */
-        public boolean isUnsafeBiome(String biomeName) {
-            return biomeName != null && unsafeBiomes.contains(biomeName.toUpperCase(Locale.ROOT));
-        }
     }
 
     /**

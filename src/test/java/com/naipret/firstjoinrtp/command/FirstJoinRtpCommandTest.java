@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.naipret.firstjoinrtp.config.PluginConfig;
-import com.naipret.firstjoinrtp.config.RtpMode;
 import com.naipret.firstjoinrtp.config.StorageType;
 import com.naipret.firstjoinrtp.rtp.RtpCoordinator;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
@@ -60,7 +59,6 @@ class FirstJoinRtpCommandTest {
 
         assertTrue(handler.onCommand(admin, cmd, "firstjoinrtp", new String[]{"version"}));
         verify(admin).sendMessage(contains("v2.0.0"));
-        verify(admin).sendMessage(contains("NATIVE"));
         verify(admin).sendMessage(contains("SQLITE"));
     }
 
@@ -93,11 +91,9 @@ class FirstJoinRtpCommandTest {
                 new PluginConfig.GeneralConfig(List.of("world"), false, false),
                 new PluginConfig.StorageConfig(StorageType.SQLITE, "data.db"),
                 new PluginConfig.RtpConfig(
-                        RtpMode.NATIVE,
                         10L,
                         15L,
                         10,
-                        new PluginConfig.NativeRtpConfig(0, 0, 100, 500, 10, true, -60, 256, Set.of(), Set.of()),
                         new PluginConfig.CommandRtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%",
                                 Set.of())),
                 new PluginConfig.ProtectionConfig(true, true, true, false, 60, 40L),
@@ -112,7 +108,7 @@ class FirstJoinRtpCommandTest {
                         new PluginConfig.CommandMessages(
                                 "No permission", "Usage: /%label%", "not-found", "online", "world", "offline",
                                 "Reloaded", "header", "done", "pending", "reset-all", "reset-one", "trig", "active",
-                                "FirstJoinRTP v%version% | Mode: %mode% | Storage: %storage%"),
+                                "FirstJoinRTP v%version% | Storage: %storage%"),
                         new PluginConfig.ConsoleMessages("mig", "start", "done", "fail", "timeout", "grace",
                                 "Reloaded by %player%")));
     }

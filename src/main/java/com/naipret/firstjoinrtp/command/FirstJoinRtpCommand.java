@@ -308,7 +308,6 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
         }
         sendMessage(sender, config, config.messages().command().versionInfo(), Map.of(
                 "%version%", pluginVersion,
-                "%mode%", config.rtp().mode().name(),
                 "%storage%", config.storage().type().name()));
         return true;
     }

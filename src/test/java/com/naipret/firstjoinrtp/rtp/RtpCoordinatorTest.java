@@ -16,7 +16,6 @@ import static org.mockito.Mockito.when;
 
 import com.naipret.firstjoinrtp.action.PostRtpActionPipeline;
 import com.naipret.firstjoinrtp.config.PluginConfig;
-import com.naipret.firstjoinrtp.config.RtpMode;
 import com.naipret.firstjoinrtp.config.StorageType;
 import com.naipret.firstjoinrtp.scheduler.ScheduledTaskHandle;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
@@ -41,7 +40,7 @@ class RtpCoordinatorTest {
 
     @Test
     void respectsBypassSkipExistingAndAlreadyCompletedGuards() {
-        PluginConfig config = buildConfig(RtpMode.COMMAND, true, 0L, 40L, true);
+        PluginConfig config = buildConfig(true, 0L, 40L, true);
         PlayerStateStorage storage = mock(PlayerStateStorage.class);
         TaskScheduler scheduler = mock(TaskScheduler.class);
         RtpStateMachine stateMachine = new RtpStateMachine();
@@ -78,7 +77,7 @@ class RtpCoordinatorTest {
 
     @Test
     void filtersCommandModeTeleportsPreventsDuplicatesAndPersistsPdcOnEntityThread() {
-        PluginConfig config = buildConfig(RtpMode.COMMAND, false, 0L, 40L, false);
+        PluginConfig config = buildConfig(false, 0L, 40L, false);
         PlayerStateStorage storage = mock(PlayerStateStorage.class);
         when(storage.supportsOfflineLookup()).thenReturn(false);
 
@@ -150,7 +149,7 @@ class RtpCoordinatorTest {
 
     @Test
     void timeoutCancelsSessionRestoresProtectionsAndNotifiesPlayer() {
-        PluginConfig config = buildConfig(RtpMode.COMMAND, false, 0L, 40L, false);
+        PluginConfig config = buildConfig(false, 0L, 40L, false);
         PlayerStateStorage storage = mock(PlayerStateStorage.class);
         TaskScheduler scheduler = mock(TaskScheduler.class);
         AtomicReference<Runnable> timeoutTask = new AtomicReference<>();
@@ -204,17 +203,15 @@ class RtpCoordinatorTest {
     }
 
     private PluginConfig buildConfig(
-            RtpMode mode, boolean skipExisting, long initialDelay, long graceTicks, boolean debug) {
+            boolean skipExisting, long initialDelay, long graceTicks, boolean debug) {
         return new PluginConfig(
                 "2.0.0",
                 new PluginConfig.GeneralConfig(List.of("world"), skipExisting, debug),
                 new PluginConfig.StorageConfig(StorageType.PDC, "data.db"),
                 new PluginConfig.RtpConfig(
-                        mode,
                         initialDelay,
                         15L,
                         10,
-                        new PluginConfig.NativeRtpConfig(0, 0, 100, 500, 10, true, -60, 256, Set.of(), Set.of()),
                         new PluginConfig.CommandRtpConfig(
                                 "[CONSOLE] spreadplayers 0 0 150 1000 false %player%",
                                 Set.of(PlayerTeleportEvent.TeleportCause.COMMAND,

@@ -3,7 +3,6 @@ package com.naipret.firstjoinrtp.rtp;
 import com.naipret.firstjoinrtp.action.PlaceholderResolver;
 import com.naipret.firstjoinrtp.action.PostRtpActionPipeline;
 import com.naipret.firstjoinrtp.config.PluginConfig;
-import com.naipret.firstjoinrtp.config.RtpMode;
 import com.naipret.firstjoinrtp.scheduler.ScheduledTaskHandle;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import com.naipret.firstjoinrtp.storage.PlayerStateStorage;
@@ -30,8 +29,7 @@ public class RtpCoordinator {
     private final RtpStateMachine stateMachine;
     private final ProtectionManager protectionManager;
     private final PostRtpActionPipeline actionPipeline;
-    private final NativeRtpProvider nativeProvider;
-    private final CommandRtpProvider commandProvider;
+    private final RtpProvider rtpProvider;
     private final Logger logger;
 
     /**
@@ -59,8 +57,7 @@ public class RtpCoordinator {
         this.stateMachine = stateMachine;
         this.protectionManager = protectionManager;
         this.actionPipeline = actionPipeline;
-        this.nativeProvider = new NativeRtpProvider(scheduler, stateMachine);
-        this.commandProvider = new CommandRtpProvider(scheduler);
+        this.rtpProvider = new CommandRtpProvider(scheduler);
         this.logger = logger;
     }
 
@@ -109,16 +106,12 @@ public class RtpCoordinator {
     }
 
     /**
-     * Evaluates teleport events for {@link RtpMode#COMMAND} completion detection.
+     * Evaluates teleport events for command-based RTP completion detection.
      *
      * @param event Teleport event.
      */
     public void handlePlayerTeleport(PlayerTeleportEvent event) {
         PluginConfig config = configSupplier.get();
-        RtpProvider provider = activeProvider(config);
-        if (!provider.expectsTeleportEvent()) {
-            return;
-        }
 
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
@@ -216,8 +209,7 @@ public class RtpCoordinator {
 
         logConsole(config.messages().console().rtpStarted(), Map.of(
                 "%player%", player.getName(),
-                "%world%", targetWorld.getName(),
-                "%mode%", config.rtp().mode().name()));
+                "%world%", targetWorld.getName()));
 
         protectionManager.applyProtections(player, config);
 
@@ -261,12 +253,10 @@ public class RtpCoordinator {
         }, timeoutTicks);
         session.trackTask(timeoutHandle);
 
-        RtpProvider provider = activeProvider(config);
-        provider.initiate(
+        rtpProvider.initiate(
                 player,
                 targetWorld,
                 config,
-                destination -> onTeleportLanded(player, destination, targetWorld.getName()),
                 reason -> onTeleportFailed(player, targetWorld.getName(), reason));
     }
 
@@ -351,10 +341,6 @@ public class RtpCoordinator {
                 player.sendMessage(PlaceholderResolver.colorize(msg));
             }
         });
-    }
-
-    private RtpProvider activeProvider(PluginConfig config) {
-        return config.rtp().mode() == RtpMode.COMMAND ? commandProvider : nativeProvider;
     }
 
     private void logDebug(PluginConfig config, String message) {

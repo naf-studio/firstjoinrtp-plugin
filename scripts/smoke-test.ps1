@@ -138,8 +138,8 @@ server-port=0
     if ($logs -notmatch "FirstJoinRTP v\d+\.\d+\.\d+ enabled") {
         throw "Expected FirstJoinRTP enable log message was not found.`n$logs"
     }
-    if ($logs -notmatch "Mode: NATIVE") {
-        throw "Expected '/firstjoinrtp version' output ('Mode: NATIVE') was not found.`n$logs"
+    if ($logs -notmatch "\[FirstJoinRTP\] FirstJoinRTP v\d+\.\d+\.\d+") {
+        throw "Expected '/firstjoinrtp version' output was not found.`n$logs"
     }
     if ($logs -match "Error occurred while enabling FirstJoinRTP|Could not load 'plugins/FirstJoinRTP") {
         throw "Plugin load or enable error detected in server logs.`n$logs"

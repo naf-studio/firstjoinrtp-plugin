@@ -5,10 +5,9 @@
 # and unit suffix.
 #
 # Unit suffixes used across this file:
-#   -ticks    : Server ticks (20 ticks equal 1 second).
-#   -seconds  : Wall-clock seconds.
-#   -blocks   : World coordinates or block distances.
-#   -attempts : Maximum retry count.
+#   -ticks   : Server ticks (20 ticks equal 1 second).
+#   -seconds : Wall-clock seconds.
+#   -blocks  : World coordinates or block distances.
 #
 # Do not edit config-version manually. When upgrading from v1.x, FirstJoinRTP
 # copies the old file to config.yml.v1.bak and writes this v2.0.0 template.
@@ -55,14 +54,6 @@ storage:
 # Random Teleport Settings
 # ------------------------------------------------------------------------------
 rtp:
-  # Teleport provider mode.
-  # Valid values:
-  #   NATIVE  - Built-in asynchronous, Folia-safe coordinate finder and
-  #             teleportation engine. Requires no external RTP plugin.
-  #   COMMAND - Delegates random teleportation to an external command and
-  #             monitors the resulting teleport event.
-  mode: "NATIVE"
-
   # Ticks to wait after join or world change before starting RTP.
   # Allows login plugins and client chunk state to settle.
   initial-delay-ticks: 10
@@ -72,69 +63,10 @@ rtp:
   timeout-seconds: 15
 
   # Minimum block distance required to treat a teleport event as the RTP
-  # destination in COMMAND mode. Prevents minor spawn adjustments from
-  # completing the sequence prematurely.
+  # destination. Prevents minor spawn adjustments from completing the sequence
+  # prematurely.
   min-teleport-distance-blocks: 10
 
-  # Settings for rtp.mode: NATIVE
-  native:
-    # Center coordinates for random coordinate sampling.
-    center-x-blocks: 0
-    center-z-blocks: 0
-
-    # Minimum and maximum distance from the center coordinates.
-    min-radius-blocks: 150
-    max-radius-blocks: 5000
-
-    # Maximum candidate coordinates tested before failing the RTP attempt.
-    max-attempts: 25
-
-    # Clamp candidate coordinates inside the active WorldBorder of the target
-    # world with a small safety margin.
-    respect-world-border: true
-
-    # Vertical search bounds used when scanning for safe ground.
-    # Clamped automatically to the target world's actual min and max height.
-    min-y-blocks: -60
-    max-y-blocks: 256
-
-    # Materials considered unsafe as the standing block or landing space.
-    # Use exact org.bukkit.Material enum names.
-    unsafe-blocks:
-      - "LAVA"
-      - "WATER"
-      - "MAGMA_BLOCK"
-      - "CACTUS"
-      - "FIRE"
-      - "SOUL_FIRE"
-      - "CAMPFIRE"
-      - "SOUL_CAMPFIRE"
-      - "POWDER_SNOW"
-      - "SWEET_BERRY_BUSH"
-      - "WITHER_ROSE"
-      - "POINTED_DRIPSTONE"
-      - "COBWEB"
-      - "KELP"
-      - "KELP_PLANT"
-      - "SEAGRASS"
-      - "TALL_SEAGRASS"
-
-    # Biomes rejected during safe location selection.
-    # Use exact org.bukkit.block.Biome enum names.
-    unsafe-biomes:
-      - "OCEAN"
-      - "DEEP_OCEAN"
-      - "COLD_OCEAN"
-      - "DEEP_COLD_OCEAN"
-      - "FROZEN_OCEAN"
-      - "DEEP_FROZEN_OCEAN"
-      - "LUKEWARM_OCEAN"
-      - "DEEP_LUKEWARM_OCEAN"
-      - "WARM_OCEAN"
-      - "RIVER"
-      - "FROZEN_RIVER"
-
-  # Settings for rtp.mode: COMMAND
   command:
     # Command executed to trigger random teleportation.
     # Supports [CONSOLE] (default if omitted) and [PLAYER] prefixes.
@@ -154,7 +86,7 @@ rtp:
     #     dispatch-command: "[PLAYER] essentials:tpr"
     dispatch-command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
 
-    # TeleportCause enum values accepted as completion triggers in COMMAND mode.
+    # TeleportCause enum values accepted as completion triggers.
     allowed-causes:
       - "COMMAND"
       - "PLUGIN"
@@ -223,7 +155,7 @@ post-rtp:
 # All chat and console messages are configurable here.
 # Color codes use standard ampersand notation (for example &a, &c, &e, &7).
 # Placeholders vary by message: %player%, %world%, %x%, %y%, %z%, %yaw%,
-# %pitch%, %version%, %mode%, %storage%, %worlds%, %reason%, %label%.
+# %pitch%, %version%, %storage%, %worlds%, %reason%, %label%.
 messages:
   prefix: "&8[&6FirstJoinRTP&8] &r"
 
@@ -249,11 +181,11 @@ messages:
     reset-world: "&aReset FirstJoinRTP state for %player% in world %world%."
     trigger-started: "&aTriggered first-join RTP for %player% in world %world%."
     trigger-already-active: "&cPlayer %player% already has an active RTP sequence."
-    version-info: "&eFirstJoinRTP v%version% &7| Mode: &f%mode% &7| Storage: &f%storage%"
+    version-info: "&eFirstJoinRTP v%version% &7| Storage: &f%storage%"
 
   console:
     config-migrated-v1: "Detected v1.x config.yml. Backed up legacy configuration to config.yml.v1.bak and generated v2.0.0 config.yml."
-    rtp-started: "Initiating first-join RTP for %player% in world %world% using %mode% mode."
+    rtp-started: "Initiating first-join RTP for %player% in world %world%."
     rtp-completed: "Completed first-join RTP for %player% at %x%, %y%, %z% in world %world%."
     rtp-failed: "First-join RTP failed for %player% in world %world%: %reason%"
     rtp-timeout: "First-join RTP timed out for %player% in world %world%. Restoring protections."

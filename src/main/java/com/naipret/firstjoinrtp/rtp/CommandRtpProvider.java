@@ -6,7 +6,6 @@ import com.naipret.firstjoinrtp.config.PluginConfig;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 
@@ -31,7 +30,6 @@ public class CommandRtpProvider implements RtpProvider {
             Player player,
             World targetWorld,
             PluginConfig config,
-            Consumer<Location> onLanded,
             Consumer<String> onFailed) {
         String rawCommand = config.rtp().commandConfig().dispatchCommand();
         String resolved = PlaceholderResolver.resolveLocation(
@@ -55,10 +53,5 @@ public class CommandRtpProvider implements RtpProvider {
                 }
             });
         }
-    }
-
-    @Override
-    public boolean expectsTeleportEvent() {
-        return true;
     }
 }
