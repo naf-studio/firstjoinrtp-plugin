@@ -15,15 +15,18 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>17</maven.compiler.release>
-        <spotless.version>2.44.5</spotless.version>
+        <spotless.version>3.12.0</spotless.version>
         <checkstyle.plugin.version>3.6.0</checkstyle.plugin.version>
-        <checkstyle.version>10.21.4</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
         <spotbugs.plugin.version>4.10.5.0</spotbugs.plugin.version>
         <spotbugs.version>4.10.5</spotbugs.version>
         <folialib.version>0.5.1</folialib.version>
         <bstats.version>3.2.1</bstats.version>
+        <compiler.plugin.version>3.16.0</compiler.plugin.version>
+        <resources.plugin.version>3.5.0</resources.plugin.version>
+        <jar.plugin.version>3.5.1</jar.plugin.version>
         <shade.plugin.version>3.6.2</shade.plugin.version>
-        <junit.version>5.12.2</junit.version>
+        <junit.version>5.14.5</junit.version>
         <mockito.version>5.25.0</mockito.version>
         <sqlite.version>3.54.1.0</sqlite.version>
         <surefire.version>3.6.1</surefire.version>
@@ -95,8 +98,13 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>${resources.plugin.version}</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>${compiler.plugin.version}</version>
                 <configuration>
                     <release>17</release>
                     <encoding>UTF-8</encoding>
@@ -135,7 +143,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.2</version>
+                <version>${jar.plugin.version}</version>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
