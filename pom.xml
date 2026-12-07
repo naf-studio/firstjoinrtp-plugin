@@ -32,7 +32,7 @@
         <sqlite.version>3.54.1.0</sqlite.version>
         <surefire.version>3.6.1</surefire.version>
         <jacoco.version>0.8.16</jacoco.version>
-        <git.build.hook.version>3.5.0</git.build.hook.version>
+        <git.build.hook.version>3.6.0</git.build.hook.version>
     </properties>
 
     <repositories>
