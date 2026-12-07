@@ -74,7 +74,8 @@ public class FirstJoinRTP extends JavaPlugin {
             rootCommand.setTabCompleter(commandHandler);
         }
 
-        this.metricsManager = new MetricsManager(this);
+        int bstatsPluginId = MetricsManager.loadPluginId(getResource(MetricsManager.BUILD_PROPERTIES_RESOURCE));
+        this.metricsManager = new MetricsManager(this, bstatsPluginId);
         metricsManager.start();
 
         getLogger().info("FirstJoinRTP v" + getDescription().getVersion() + " enabled.");
