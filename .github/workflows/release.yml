@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      MODRINTH_ENABLED: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_PROJECT_ID != '' }}
 
     steps:
       - name: Checkout repository
@@ -49,7 +51,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish artifact to Modrinth
-        if: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_PROJECT_ID != '' }}
+        if: ${{ env.MODRINTH_ENABLED == 'true' }}
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
@@ -60,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
 
+          MODRINTH_PROJECT_ID="$(printf '%s' "${MODRINTH_PROJECT_ID}" | tr -d '[:space:]')"
           PROJECT_JSON="$(curl -fsSL \
             -H "Authorization: ${MODRINTH_TOKEN}" \
             -H "User-Agent: naf-studio/firstjoinrtp-plugin (${TAG_NAME})" \
@@ -84,7 +87,7 @@ jobs:
           if [[ "${RAW_VERSIONS}" == \[* ]]; then
             GAME_VERSIONS_JSON="${RAW_VERSIONS}"
           else
-            GAME_VERSIONS_JSON="$(printf '%s' "${RAW_VERSIONS}" | jq -R 'split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))')"
+            GAME_VERSIONS_JSON="$(printf '%s' "${RAW_VERSIONS}" | jq -Rs 'split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))')"
           fi
 
           CHANGELOG_TEXT="Release ${TAG_NAME}. See GitHub Releases and CHANGELOG.md for full details."
@@ -117,12 +120,14 @@ jobs:
             -F "file=@${JAR_PATH};filename=${JAR_NAME};type=application/java-archive"
 
       - name: Synchronize README.md to Modrinth project description
-        if: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_PROJECT_ID != '' }}
+        if: ${{ env.MODRINTH_ENABLED == 'true' }}
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
+          MODRINTH_PROJECT_ID="$(printf '%s' "${MODRINTH_PROJECT_ID}" | tr -d '[:space:]')"
           BODY_PAYLOAD="$(jq -Rs '{body: .}' README.md)"
           curl -fsSL -X PATCH "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT_ID}" \
             -H "Authorization: ${MODRINTH_TOKEN}" \
