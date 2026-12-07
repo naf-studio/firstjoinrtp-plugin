@@ -41,6 +41,7 @@ public class RtpCoordinator {
      * @param stateMachine RTP state machine.
      * @param protectionManager Player protection manager.
      * @param actionPipeline Post-RTP action pipeline.
+     * @param rtpProvider Command-based RTP provider.
      * @param logger Plugin logger.
      */
     public RtpCoordinator(
@@ -50,6 +51,7 @@ public class RtpCoordinator {
             RtpStateMachine stateMachine,
             ProtectionManager protectionManager,
             PostRtpActionPipeline actionPipeline,
+            RtpProvider rtpProvider,
             Logger logger) {
         this.configSupplier = configSupplier;
         this.storageSupplier = storageSupplier;
@@ -57,7 +59,7 @@ public class RtpCoordinator {
         this.stateMachine = stateMachine;
         this.protectionManager = protectionManager;
         this.actionPipeline = actionPipeline;
-        this.rtpProvider = new CommandRtpProvider(scheduler);
+        this.rtpProvider = rtpProvider;
         this.logger = logger;
     }
 
@@ -238,8 +240,7 @@ public class RtpCoordinator {
         PluginConfig config = configSupplier.get();
         long timeoutTicks = config.rtp().timeoutSeconds() * 20L;
         ScheduledTaskHandle timeoutHandle = scheduler.runGlobalLater(() -> {
-            if (stateMachine.isAwaitingTeleport(uuid)) {
-                stateMachine.cancelSession(uuid);
+            if (stateMachine.cancelIfState(uuid, RtpState.AWAITING_TELEPORT)) {
                 logWarning(config.messages().console().rtpTimeout(), Map.of(
                         "%player%", player.getName(),
                         "%world%", targetWorld.getName()));
@@ -302,10 +303,9 @@ public class RtpCoordinator {
 
     private void onTeleportFailed(Player player, String worldName, String reason) {
         UUID uuid = player.getUniqueId();
-        if (!stateMachine.isAwaitingTeleport(uuid)) {
+        if (!stateMachine.cancelIfState(uuid, RtpState.AWAITING_TELEPORT)) {
             return;
         }
-        stateMachine.cancelSession(uuid);
         PluginConfig config = configSupplier.get();
 
         logWarning(config.messages().console().rtpFailed(), Map.of(

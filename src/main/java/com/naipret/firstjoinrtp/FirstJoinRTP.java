@@ -5,8 +5,10 @@ import com.naipret.firstjoinrtp.command.FirstJoinRtpCommand;
 import com.naipret.firstjoinrtp.config.ConfigManager;
 import com.naipret.firstjoinrtp.config.PluginConfig;
 import com.naipret.firstjoinrtp.metrics.MetricsManager;
+import com.naipret.firstjoinrtp.rtp.CommandRtpProvider;
 import com.naipret.firstjoinrtp.rtp.ProtectionManager;
 import com.naipret.firstjoinrtp.rtp.RtpCoordinator;
+import com.naipret.firstjoinrtp.rtp.RtpProvider;
 import com.naipret.firstjoinrtp.rtp.RtpStateMachine;
 import com.naipret.firstjoinrtp.scheduler.FoliaTaskScheduler;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
@@ -48,6 +50,7 @@ public class FirstJoinRTP extends JavaPlugin {
         ProtectionManager protectionManager = new ProtectionManager(this, taskScheduler);
         PostRtpActionPipeline actionPipeline = new PostRtpActionPipeline(
                 taskScheduler, PostRtpActionPipeline.defaultDispatcher(taskScheduler), getLogger());
+        RtpProvider rtpProvider = new CommandRtpProvider(taskScheduler);
 
         this.rtpCoordinator = new RtpCoordinator(
                 configManager::getConfig,
@@ -56,6 +59,7 @@ public class FirstJoinRTP extends JavaPlugin {
                 stateMachine,
                 protectionManager,
                 actionPipeline,
+                rtpProvider,
                 getLogger());
 
         getServer().getPluginManager().registerEvents(new RTPListener(rtpCoordinator), this);

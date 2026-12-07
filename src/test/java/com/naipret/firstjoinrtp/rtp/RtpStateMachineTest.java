@@ -65,6 +65,25 @@ class RtpStateMachineTest {
 
         machine.clearAll();
         verify(handle2).cancel();
-        assertTrue(machine.getActivePlayerIds().isEmpty());
+        assertTrue(machine.getState(second).isEmpty());
+    }
+
+    @Test
+    void cancelIfStateOnlyCancelsMatchingState() {
+        RtpStateMachine machine = new RtpStateMachine();
+        UUID playerId = UUID.randomUUID();
+        ScheduledTaskHandle handle = mock(ScheduledTaskHandle.class);
+        when(handle.isCancelled()).thenReturn(false);
+
+        machine.beginSession(playerId, "world").orElseThrow().trackTask(handle);
+        assertTrue(machine.transition(playerId, RtpState.PENDING, RtpState.AWAITING_TELEPORT));
+        assertTrue(machine.transition(playerId, RtpState.AWAITING_TELEPORT, RtpState.GRACE_PERIOD));
+
+        assertFalse(machine.cancelIfState(playerId, RtpState.AWAITING_TELEPORT));
+        assertEquals(Optional.of(RtpState.GRACE_PERIOD), machine.getState(playerId));
+
+        assertTrue(machine.cancelIfState(playerId, RtpState.GRACE_PERIOD));
+        verify(handle).cancel();
+        assertTrue(machine.getState(playerId).isEmpty());
     }
 }

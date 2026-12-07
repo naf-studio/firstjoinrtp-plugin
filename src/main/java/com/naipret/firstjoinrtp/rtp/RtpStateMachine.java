@@ -1,7 +1,6 @@
 package com.naipret.firstjoinrtp.rtp;
 
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -22,7 +21,7 @@ public class RtpStateMachine {
      * @return New session if created, or empty if the player already has an active session.
      */
     public Optional<PlayerRtpSession> beginSession(UUID playerId, String targetWorldName) {
-        PlayerRtpSession created = new PlayerRtpSession(playerId, targetWorldName);
+        PlayerRtpSession created = new PlayerRtpSession(targetWorldName);
         PlayerRtpSession existing = sessions.putIfAbsent(playerId, created);
         if (existing != null) {
             return Optional.empty();
@@ -137,12 +136,27 @@ public class RtpStateMachine {
     }
 
     /**
-     * Returns an immutable snapshot of all player UUIDs with active sessions.
+     * Atomically cancels and removes an active session only if its current state matches {@code expected}.
      *
-     * @return Set of active player UUIDs.
+     * @param playerId Player UUID.
+     * @param expected Required current state for cancellation.
+     * @return True if a matching active session was cancelled and removed.
      */
-    public Set<UUID> getActivePlayerIds() {
-        return Set.copyOf(sessions.keySet());
+    public boolean cancelIfState(UUID playerId, RtpState expected) {
+        PlayerRtpSession session = sessions.get(playerId);
+        if (session == null) {
+            return false;
+        }
+        synchronized (session) {
+            if (session.getState() != expected) {
+                return false;
+            }
+            if (!sessions.remove(playerId, session)) {
+                return false;
+            }
+            session.cancelTasks();
+            return true;
+        }
     }
 
     /**

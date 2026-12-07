@@ -52,6 +52,7 @@ class RtpCoordinatorTest {
                 stateMachine,
                 protection,
                 pipeline,
+                new CommandRtpProvider(scheduler),
                 Logger.getLogger("RtpCoordinatorTest-guards"));
 
         World world = mock(World.class);
@@ -93,6 +94,7 @@ class RtpCoordinatorTest {
                 stateMachine,
                 protection,
                 pipeline,
+                new CommandRtpProvider(scheduler),
                 Logger.getLogger("RtpCoordinatorTest-command"));
 
         World world = mock(World.class);
@@ -161,6 +163,7 @@ class RtpCoordinatorTest {
                 stateMachine,
                 protection,
                 pipeline,
+                new CommandRtpProvider(scheduler),
                 Logger.getLogger("RtpCoordinatorTest-timeout"));
 
         World world = mock(World.class);
@@ -176,6 +179,51 @@ class RtpCoordinatorTest {
         verify(protection).removeProtections(player);
         verify(player).sendMessage(contains("Failed"));
         verify(pipeline, never()).execute(any(), any(), any());
+    }
+
+    @Test
+    void lateTimeoutAfterLandingDoesNotCancelGracePeriod() {
+        PluginConfig config = buildConfig(false, 0L, 40L, false);
+        PlayerStateStorage storage = mock(PlayerStateStorage.class);
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        AtomicReference<Runnable> timeoutTask = new AtomicReference<>();
+
+        when(scheduler.runGlobalLater(any(), anyLong())).thenAnswer(inv -> {
+            timeoutTask.set(inv.getArgument(0));
+            return mock(ScheduledTaskHandle.class);
+        });
+        when(scheduler.runAtEntityLater(any(), any(), anyLong())).thenReturn(mock(ScheduledTaskHandle.class));
+
+        RtpStateMachine stateMachine = new RtpStateMachine();
+        ProtectionManager protection = mock(ProtectionManager.class);
+        PostRtpActionPipeline pipeline = mock(PostRtpActionPipeline.class);
+
+        RtpCoordinator coordinator = new RtpCoordinator(
+                () -> config,
+                () -> storage,
+                scheduler,
+                stateMachine,
+                protection,
+                pipeline,
+                new CommandRtpProvider(scheduler),
+                Logger.getLogger("RtpCoordinatorTest-late-timeout"));
+
+        World world = mock(World.class);
+        when(world.getName()).thenReturn("world");
+        Player player = mockPlayer("Alex", false, false);
+
+        assertTrue(coordinator.triggerManualRtp(player, world));
+        Location origin = new Location(world, 0.0, 64.0, 0.0);
+        Location destination = new Location(world, 250.0, 70.0, -180.0);
+        coordinator.handlePlayerTeleport(new PlayerTeleportEvent(
+                player, origin, destination, PlayerTeleportEvent.TeleportCause.COMMAND));
+        assertEquals(Optional.of(RtpState.GRACE_PERIOD), stateMachine.getState(player.getUniqueId()));
+
+        timeoutTask.get().run();
+
+        assertEquals(Optional.of(RtpState.GRACE_PERIOD), stateMachine.getState(player.getUniqueId()));
+        verify(protection, never()).removeProtections(player);
+        verify(player, never()).sendMessage(contains("Failed"));
     }
 
     private Player mockPlayer(String name, boolean bypass, boolean playedBefore) {

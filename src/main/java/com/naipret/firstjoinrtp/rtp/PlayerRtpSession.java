@@ -2,7 +2,6 @@ package com.naipret.firstjoinrtp.rtp;
 
 import com.naipret.firstjoinrtp.scheduler.ScheduledTaskHandle;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -10,7 +9,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class PlayerRtpSession {
 
-    private final UUID playerId;
     private final String targetWorldName;
     private volatile RtpState state;
     private final List<ScheduledTaskHandle> tasks = new CopyOnWriteArrayList<>();
@@ -18,22 +16,11 @@ public class PlayerRtpSession {
     /**
      * Creates a new session in {@link RtpState#PENDING}.
      *
-     * @param playerId Subject player UUID.
      * @param targetWorldName Target world name.
      */
-    public PlayerRtpSession(UUID playerId, String targetWorldName) {
-        this.playerId = playerId;
+    public PlayerRtpSession(String targetWorldName) {
         this.targetWorldName = targetWorldName;
         this.state = RtpState.PENDING;
-    }
-
-    /**
-     * Returns the player UUID.
-     *
-     * @return Player UUID.
-     */
-    public UUID getPlayerId() {
-        return playerId;
     }
 
     /**
