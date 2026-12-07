@@ -22,7 +22,7 @@ public class PostRtpActionPipeline {
     private final Logger logger;
 
     /**
-     * Functional interface abstracting command dispatch for testability.
+     * Functional interface abstracting command execution.
      */
     @FunctionalInterface
     public interface CommandDispatcher {
@@ -36,20 +36,10 @@ public class PostRtpActionPipeline {
     }
 
     /**
-     * Creates a pipeline using the default Bukkit console and player dispatchers.
+     * Creates a post-RTP action pipeline.
      *
      * @param scheduler Platform task scheduler.
-     * @param logger Plugin logger.
-     */
-    public PostRtpActionPipeline(TaskScheduler scheduler, Logger logger) {
-        this(scheduler, defaultDispatcher(scheduler), logger);
-    }
-
-    /**
-     * Creates a pipeline with a custom command dispatcher for unit testing.
-     *
-     * @param scheduler Platform task scheduler.
-     * @param commandDispatcher Custom command dispatcher.
+     * @param commandDispatcher Command dispatcher for console and player commands.
      * @param logger Plugin logger.
      */
     public PostRtpActionPipeline(
@@ -173,7 +163,13 @@ public class PostRtpActionPipeline {
         }
     }
 
-    private static CommandDispatcher defaultDispatcher(TaskScheduler scheduler) {
+    /**
+     * Creates the default Bukkit console and player command dispatcher backed by the given scheduler.
+     *
+     * @param scheduler Platform task scheduler.
+     * @return Default command dispatcher.
+     */
+    public static CommandDispatcher defaultDispatcher(TaskScheduler scheduler) {
         return (player, spec) -> {
             if (spec.executor() == CommandSpec.Executor.CONSOLE) {
                 scheduler.runGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), spec.command()));

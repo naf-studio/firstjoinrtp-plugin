@@ -51,7 +51,7 @@ public class RTPListener implements Listener {
     }
 
     /**
-     * Forwards teleport events to the coordinator for command-mode completion tracking.
+     * Forwards teleport events to the coordinator for RTP completion tracking.
      *
      * @param event Player teleport event.
      */

@@ -50,7 +50,7 @@ public final class PlaceholderResolver {
      * Replaces arbitrary placeholder key-value pairs in the given template.
      *
      * @param template Input template.
-     * @param placeholders Placeholder map (keys including delimiters such as {@code %mode%}).
+     * @param placeholders Placeholder map (keys including delimiters such as {@code %player%}).
      * @return Interpolated string.
      */
     public static String resolve(String template, Map<String, String> placeholders) {

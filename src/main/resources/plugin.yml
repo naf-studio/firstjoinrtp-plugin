@@ -35,7 +35,7 @@ permissions:
     description: Allows manually triggering RTP for an online player.
     default: op
   firstjoinrtp.admin.version:
-    description: Allows viewing FirstJoinRTP version and runtime mode.
+    description: Allows viewing the installed FirstJoinRTP version.
     default: op
   firstjoinrtp.bypass:
     description: Skips automatic first-join RTP when entering target worlds.

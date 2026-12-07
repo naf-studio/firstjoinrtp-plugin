@@ -1,5 +1,5 @@
 # ==============================================================================
-# FirstJoinRTP Configuration (v2.0.0)
+# FirstJoinRTP Configuration
 # ==============================================================================
 # This file is self-documented. Every option explains its purpose, valid values,
 # and unit suffix.
@@ -9,8 +9,9 @@
 #   -seconds : Wall-clock seconds.
 #   -blocks  : World coordinates or block distances.
 #
-# Do not edit config-version manually. When upgrading from v1.x, FirstJoinRTP
-# copies the old file to config.yml.v1.bak and writes this v2.0.0 template.
+# Do not edit config-version manually. When an incompatible schema version is
+# detected, FirstJoinRTP backs up the existing file to config.yml.bak and
+# generates a fresh configuration.
 config-version: "2.0.0"
 
 # ------------------------------------------------------------------------------
@@ -92,7 +93,7 @@ protection:
   # Cancel hostile mob targeting during teleportation and grace.
   prevent-mob-target: true
 
-  # Apply temporary blindness while searching and teleporting.
+  # Apply temporary blindness while waiting for teleportation.
   apply-blindness: false
 
   # Blindness effect duration in ticks when apply-blindness is true.
@@ -170,7 +171,7 @@ messages:
     version-info: "&eFirstJoinRTP v%version%"
 
   console:
-    config-migrated-v1: "Detected v1.x config.yml. Backed up legacy configuration to config.yml.v1.bak and generated v2.0.0 config.yml."
+    config-upgraded: "Detected incompatible config.yml schema. Backed up previous configuration to config.yml.bak and generated a fresh config.yml."
     rtp-started: "Initiating first-join RTP for %player% in world %world%."
     rtp-completed: "Completed first-join RTP for %player% at %x%, %y%, %z% in world %world%."
     rtp-failed: "First-join RTP failed for %player% in world %world%: %reason%"

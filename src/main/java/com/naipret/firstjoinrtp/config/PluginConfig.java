@@ -5,7 +5,7 @@ import java.util.Set;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
 /**
- * Immutable typed representation of {@code config.yml} for FirstJoinRTP v2.
+ * Immutable typed representation of {@code config.yml} for FirstJoinRTP.
  *
  * @param configVersion Schema version string.
  * @param general General plugin settings.
@@ -218,7 +218,7 @@ public record PluginConfig(
     /**
      * Console log message templates.
      *
-     * @param configMigratedV1 Warning logged after backing up v1 config.
+     * @param configUpgraded Warning logged after backing up an incompatible config schema.
      * @param rtpStarted Logged when RTP begins.
      * @param rtpCompleted Logged when RTP finishes.
      * @param rtpFailed Logged when RTP fails.
@@ -227,7 +227,7 @@ public record PluginConfig(
      * @param reloaded Logged when configuration reloads.
      */
     public record ConsoleMessages(
-            String configMigratedV1,
+            String configUpgraded,
             String rtpStarted,
             String rtpCompleted,
             String rtpFailed,

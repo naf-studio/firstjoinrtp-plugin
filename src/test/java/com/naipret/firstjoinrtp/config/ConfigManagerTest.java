@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Unit tests for {@link ConfigManager} covering default generation, validation, reload, and v1 migration.
+ * Unit tests for {@link ConfigManager} covering default generation, validation, reload, and schema upgrade backup.
  */
 class ConfigManagerTest {
 
@@ -26,7 +26,7 @@ class ConfigManagerTest {
     Path tempDir;
 
     @Test
-    void loadsDefaultV2ConfigWhenMissing() {
+    void loadsDefaultConfigWhenMissing() {
         Logger logger = Logger.getLogger("ConfigManagerTest-default");
         ConfigManager manager = createManager(logger);
 
@@ -41,11 +41,11 @@ class ConfigManagerTest {
         assertEquals(10, config.rtp().minTeleportDistanceBlocks());
         assertTrue(config.postRtp().setNativeSpawnpoint());
         assertTrue(Files.exists(tempDir.resolve("config.yml")));
-        assertFalse(Files.exists(tempDir.resolve("config.yml.v1.bak")));
+        assertFalse(Files.exists(tempDir.resolve("config.yml.bak")));
     }
 
     @Test
-    void backsUpLegacyV1ConfigAndGeneratesV2() throws IOException {
+    void backsUpIncompatibleConfigAndGeneratesDefault() throws IOException {
         Path configPath = tempDir.resolve("config.yml");
         String legacyContent = "target-world: \"survival\"\nrtp-command-enabled: true\n";
         Files.writeString(configPath, legacyContent, StandardCharsets.UTF_8);
@@ -71,12 +71,12 @@ class ConfigManagerTest {
         ConfigManager manager = createManager(logger);
         PluginConfig config = manager.load();
 
-        Path backupPath = tempDir.resolve("config.yml.v1.bak");
+        Path backupPath = tempDir.resolve("config.yml.bak");
         assertTrue(Files.exists(backupPath));
         assertEquals(legacyContent, Files.readString(backupPath, StandardCharsets.UTF_8));
         assertEquals("2.0.0", config.configVersion());
         assertFalse(warnings.isEmpty());
-        assertTrue(warnings.stream().anyMatch(msg -> msg.contains("config.yml.v1.bak")));
+        assertTrue(warnings.stream().anyMatch(msg -> msg.contains("config.yml.bak")));
     }
 
     @Test

@@ -33,7 +33,8 @@ public class FirstJoinRTP extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        this.configManager = new ConfigManager(this);
+        this.configManager = new ConfigManager(
+                getDataFolder(), () -> getResource(ConfigManager.CONFIG_FILE_NAME), getLogger());
         PluginConfig config = configManager.load();
 
         this.taskScheduler = new FoliaTaskScheduler(this);
@@ -45,7 +46,8 @@ public class FirstJoinRTP extends JavaPlugin {
 
         RtpStateMachine stateMachine = new RtpStateMachine();
         ProtectionManager protectionManager = new ProtectionManager(this, taskScheduler);
-        PostRtpActionPipeline actionPipeline = new PostRtpActionPipeline(taskScheduler, getLogger());
+        PostRtpActionPipeline actionPipeline = new PostRtpActionPipeline(
+                taskScheduler, PostRtpActionPipeline.defaultDispatcher(taskScheduler), getLogger());
 
         this.rtpCoordinator = new RtpCoordinator(
                 configManager::getConfig,

@@ -17,16 +17,15 @@ import java.util.logging.Logger;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * Loads, validates, migrates, and reloads {@code config.yml} into an immutable {@link PluginConfig}.
+ * Loads, validates, upgrades, and reloads {@code config.yml} into an immutable {@link PluginConfig}.
  */
 public class ConfigManager {
 
     public static final String EXPECTED_CONFIG_VERSION = "2.0.0";
     public static final String CONFIG_FILE_NAME = "config.yml";
-    public static final String V1_BACKUP_FILE_NAME = "config.yml.v1.bak";
+    public static final String BACKUP_FILE_NAME = "config.yml.bak";
 
     private final File dataFolder;
     private final Supplier<InputStream> defaultConfigSupplier;
@@ -34,16 +33,7 @@ public class ConfigManager {
     private volatile PluginConfig currentConfig;
 
     /**
-     * Creates a manager bound to a Bukkit plugin instance.
-     *
-     * @param plugin Parent plugin instance.
-     */
-    public ConfigManager(JavaPlugin plugin) {
-        this(plugin.getDataFolder(), () -> plugin.getResource(CONFIG_FILE_NAME), plugin.getLogger());
-    }
-
-    /**
-     * Creates a manager with explicit folder, resource supplier, and logger for testability.
+     * Creates a configuration manager.
      *
      * @param dataFolder Plugin data directory.
      * @param defaultConfigSupplier Supplier returning a fresh stream of the bundled {@code config.yml}.
@@ -56,14 +46,14 @@ public class ConfigManager {
     }
 
     /**
-     * Loads or reloads {@code config.yml} from disk, migrating v1.x files automatically.
+     * Loads or reloads {@code config.yml} from disk, backing up incompatible schemas automatically.
      *
      * @return Validated {@link PluginConfig} snapshot.
      */
     public PluginConfig load() {
         ensureDataFolderExists();
         File configFile = new File(dataFolder, CONFIG_FILE_NAME);
-        boolean migratedFromV1 = false;
+        boolean upgraded = false;
 
         if (!configFile.exists()) {
             writeDefaultConfig(configFile);
@@ -71,9 +61,9 @@ public class ConfigManager {
             YamlConfiguration existing = YamlConfiguration.loadConfiguration(configFile);
             String version = existing.getString("config-version", "");
             if (!EXPECTED_CONFIG_VERSION.equals(version)) {
-                backupLegacyConfig(configFile);
+                backupConfig(configFile);
                 writeDefaultConfig(configFile);
-                migratedFromV1 = true;
+                upgraded = true;
             }
         }
 
@@ -81,8 +71,8 @@ public class ConfigManager {
         PluginConfig parsed = parseAndValidate(yaml);
         this.currentConfig = parsed;
 
-        if (migratedFromV1) {
-            logger.warning(parsed.messages().console().configMigratedV1());
+        if (upgraded) {
+            logger.warning(parsed.messages().console().configUpgraded());
         }
 
         return parsed;
@@ -107,13 +97,13 @@ public class ConfigManager {
         }
     }
 
-    private void backupLegacyConfig(File configFile) {
+    private void backupConfig(File configFile) {
         Path source = configFile.toPath();
-        Path backup = new File(dataFolder, V1_BACKUP_FILE_NAME).toPath();
+        Path backup = new File(dataFolder, BACKUP_FILE_NAME).toPath();
         try {
             Files.copy(source, backup, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
-            logger.severe("Failed to back up legacy config.yml to " + V1_BACKUP_FILE_NAME + ": " + ex.getMessage());
+            logger.severe("Failed to back up config.yml to " + BACKUP_FILE_NAME + ": " + ex.getMessage());
         }
     }
 
@@ -249,9 +239,9 @@ public class ConfigManager {
                         "&eFirstJoinRTP v%version%"));
 
         PluginConfig.ConsoleMessages consoleMessages = new PluginConfig.ConsoleMessages(
-                yaml.getString("messages.console.config-migrated-v1",
-                        "Detected v1.x config.yml. Backed up legacy configuration to config.yml.v1.bak "
-                                + "and generated v2.0.0 config.yml."),
+                yaml.getString("messages.console.config-upgraded",
+                        "Detected incompatible config.yml schema. Backed up previous configuration to "
+                                + "config.yml.bak and generated a fresh config.yml."),
                 yaml.getString("messages.console.rtp-started",
                         "Initiating first-join RTP for %player% in world %world%."),
                 yaml.getString("messages.console.rtp-completed",

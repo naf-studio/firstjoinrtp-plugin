@@ -106,31 +106,26 @@ class RtpCoordinatorTest {
 
         Location origin = new Location(world, 0.0, 64.0, 0.0);
 
-        // Wrong world ignored.
         coordinator.handlePlayerTeleport(new PlayerTeleportEvent(
                 player, origin, new Location(otherWorld, 500.0, 64.0, 500.0),
                 PlayerTeleportEvent.TeleportCause.COMMAND));
         assertEquals(Optional.of(RtpState.AWAITING_TELEPORT), stateMachine.getState(player.getUniqueId()));
 
-        // Disallowed cause ignored.
         coordinator.handlePlayerTeleport(new PlayerTeleportEvent(
                 player, origin, new Location(world, 500.0, 64.0, 500.0),
                 PlayerTeleportEvent.TeleportCause.ENDER_PEARL));
         assertEquals(Optional.of(RtpState.AWAITING_TELEPORT), stateMachine.getState(player.getUniqueId()));
 
-        // Short distance below min-teleport-distance-blocks ignored.
         coordinator.handlePlayerTeleport(new PlayerTeleportEvent(
                 player, origin, new Location(world, 3.0, 64.0, 4.0),
                 PlayerTeleportEvent.TeleportCause.COMMAND));
         assertEquals(Optional.of(RtpState.AWAITING_TELEPORT), stateMachine.getState(player.getUniqueId()));
 
-        // Valid teleport completes into GRACE_PERIOD.
         Location destination = new Location(world, 250.0, 70.0, -180.0);
         coordinator.handlePlayerTeleport(new PlayerTeleportEvent(
                 player, origin, destination, PlayerTeleportEvent.TeleportCause.COMMAND));
         assertEquals(Optional.of(RtpState.GRACE_PERIOD), stateMachine.getState(player.getUniqueId()));
 
-        // Secondary teleport during GRACE_PERIOD does not re-trigger post-RTP actions.
         coordinator.handlePlayerTeleport(new PlayerTeleportEvent(
                 player, destination, new Location(world, 900.0, 70.0, 900.0),
                 PlayerTeleportEvent.TeleportCause.PLUGIN));

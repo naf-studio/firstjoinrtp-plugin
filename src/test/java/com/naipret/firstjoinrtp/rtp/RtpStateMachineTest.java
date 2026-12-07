@@ -38,7 +38,6 @@ class RtpStateMachineTest {
         assertFalse(machine.isAwaitingTeleport(playerId));
         assertTrue(machine.isProtected(playerId));
 
-        // Secondary teleport during GRACE_PERIOD must not re-trigger AWAITING_TELEPORT -> GRACE_PERIOD
         assertFalse(machine.transition(playerId, RtpState.AWAITING_TELEPORT, RtpState.GRACE_PERIOD));
 
         assertTrue(machine.completeAndRemove(playerId));

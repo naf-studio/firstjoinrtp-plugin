@@ -6,7 +6,7 @@ package com.naipret.firstjoinrtp.rtp;
 public enum RtpState {
     /** Initial delay before dispatching teleportation. */
     PENDING,
-    /** Teleport search or external command dispatched; waiting for landing. */
+    /** External RTP command dispatched; waiting for landing. */
     AWAITING_TELEPORT,
     /** Landing completed and post-RTP actions triggered; post-teleport protection active. */
     GRACE_PERIOD,
