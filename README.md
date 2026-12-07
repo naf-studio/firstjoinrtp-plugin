@@ -5,7 +5,7 @@
 [![Modrinth](https://img.shields.io/badge/Modrinth-FirstJoinRTP-00AF5C?logo=modrinth&logoColor=white)](https://modrinth.com/plugin/naf-firstjoinrtp-plugin)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-FirstJoinRTP teleports new players to a random location upon their first entry into configured worlds by dispatching a configurable RTP command, then runs ordered post-teleport actions such as native spawnpoint assignment, commands, and player feedback. It supports Spigot, Paper, Purpur, Gale, LeafMC, and Folia across Minecraft `1.20.4` through `26.x`.
+FirstJoinRTP teleports new players to a random location upon their first entry into configured worlds by dispatching a configurable RTP command, then runs ordered post-teleport actions such as respawn commands and player feedback. It supports Spigot, Paper, Purpur, Gale, LeafMC, and Folia across Minecraft `1.20.4` through `26.x`.
 
 ## Features
 
@@ -13,7 +13,7 @@ FirstJoinRTP teleports new players to a random location upon their first entry i
 - Deterministic RTP state machine (`PENDING`, `AWAITING_TELEPORT`, `GRACE_PERIOD`, `COMPLETED`) preventing duplicate post-teleport triggers.
 - Local SQLite storage (`plugins/FirstJoinRTP/data.db`) tracking per-world player completion state with offline player status and reset support.
 - Configurable player protections during teleportation and grace periods: visibility hiding, damage cancellation, mob target cancellation, and optional temporary blindness.
-- Ordered post-RTP action pipeline supporting native spawnpoint assignment, `[CONSOLE]` and `[PLAYER]` commands with `%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%yaw%`, and `%pitch%` placeholders, plus chat, title, subtitle, actionbar, and sound feedback.
+- Ordered post-RTP action pipeline executing `[CONSOLE]` and `[PLAYER]` respawn commands with `%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%yaw%`, and `%pitch%` placeholders, plus optional chat, title, subtitle, actionbar, and sound feedback.
 - Administrative `/firstjoinrtp` command with granular permissions and tab completion.
 - Automatic backup of incompatible `config.yml` schemas to `config.yml.bak` before writing a fresh configuration.
 - Standard bStats telemetry enabled in release builds and disabled by default in local development builds.

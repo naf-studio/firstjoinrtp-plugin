@@ -8,60 +8,91 @@ When FirstJoinRTP detects a `config.yml` whose `config-version` does not match t
 
 ## Section Reference
 
-### general
+### worlds
 
-- `general.target-worlds`: List of world names monitored for first-join RTP. Comparison is case-insensitive.
-- `general.skip-existing-players`: When `true`, players for whom `Player#hasPlayedBefore()` returns `true` skip automatic RTP.
-- `general.debug`: Enables additional diagnostic log output.
-
-### storage
-
-- `storage.sqlite.file`: Local SQLite database filename inside `plugins/FirstJoinRTP/`, defaulting to `data.db`.
+- `worlds`: List of world names monitored for first-join RTP, defaulting to `["world"]`. Comparison is case-insensitive.
 
 ### rtp
 
-- `rtp.initial-delay-ticks`: Delay after join or world change before starting RTP.
-- `rtp.timeout-seconds`: Maximum duration before cancelling an active RTP sequence and restoring protections.
-- `rtp.min-teleport-distance-blocks`: Minimum travel distance required to accept a `PlayerTeleportEvent` as the RTP landing.
-
-#### rtp.command
-
-- `dispatch-command`: Command template executed to trigger random teleportation. Supports `[CONSOLE]` (default) and `[PLAYER]` prefixes with `%player%` and `%world%` placeholders.
-- `allowed-causes`: `PlayerTeleportEvent.TeleportCause` values accepted as completion triggers.
+- `rtp.command`: Command template executed to trigger random teleportation. Supports `[CONSOLE]` (default) and `[PLAYER]` prefixes with `%player%` and `%world%` placeholders.
 
 Verified command presets embedded in `config.yml`:
 
 ```yaml
 # Vanilla spreadplayers
-dispatch-command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
+command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
 
 # CMI
-dispatch-command: "[CONSOLE] cmi rt %player% %world%"
+command: "[CONSOLE] cmi rt %player% %world%"
 
 # BetterRTP
-dispatch-command: "[CONSOLE] betterrtp player %player% %world%"
+command: "[CONSOLE] betterrtp player %player% %world%"
 
 # HuskHomes
-dispatch-command: "[CONSOLE] huskhomes:rtp %player% %world%"
+command: "[CONSOLE] huskhomes:rtp %player% %world%"
 
 # EssentialsX (console cannot target another player with /tpr; requires essentials.tpr)
-dispatch-command: "[PLAYER] essentials:tpr"
+command: "[PLAYER] essentials:tpr"
+```
+
+### respawn
+
+- `respawn.commands`: Ordered list of `[CONSOLE]` and `[PLAYER]` commands executed after a successful RTP. Supports `%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%yaw%`, and `%pitch%`. Defaults to `["[CONSOLE] spawnpoint %player% %x% %y% %z%"]`. Set to `[]` to disable all respawn and post-teleport commands.
+
+Verified respawn presets embedded in `config.yml`:
+
+```yaml
+# Vanilla /spawnpoint (default)
+commands:
+  - "[CONSOLE] spawnpoint %player% %x% %y% %z%"
+
+# CMI sethome
+commands:
+  - "[CONSOLE] cmi sethome firstspawn %player% -p -l:%world%;%x%;%y%;%z% -overwrite"
+
+# HuskHomes (requires huskhomes.command.sethome on the player)
+commands:
+  - "[PLAYER] huskhomes:sethome firstspawn"
+
+# EssentialsX (requires essentials.sethome on the player)
+commands:
+  - "[PLAYER] essentials:sethome firstspawn"
+
+# Disable respawn commands
+commands: []
 ```
 
 ### protection
 
-- `hide-player`: Hides the player from other online players during RTP and grace.
-- `prevent-damage`: Cancels incoming damage during RTP and grace.
-- `prevent-mob-target`: Cancels hostile mob targeting during RTP and grace.
-- `apply-blindness`: Applies temporary blindness while waiting for teleportation.
-- `blindness-duration-ticks`: Duration of temporary blindness in ticks.
-- `grace-period-ticks`: Duration after landing before protections are removed.
+- `protection.hide-player`: Hides the player from other online players during RTP and grace.
+- `protection.prevent-damage`: Cancels incoming damage during RTP and grace.
+- `protection.prevent-mob-target`: Cancels hostile mob targeting during RTP and grace.
+- `protection.apply-blindness`: Applies temporary blindness while waiting for teleportation.
+- `protection.blindness-duration-ticks`: Duration of temporary blindness in ticks.
+- `protection.grace-period-ticks`: Duration after landing before protections are removed.
 
-### post-rtp
+### feedback
 
-- `set-native-spawnpoint`: Assigns the landing location via `Player#setRespawnLocation(location, true)`.
-- `commands`: Ordered list of `[CONSOLE]` and `[PLAYER]` commands supporting `%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%yaw%`, and `%pitch%`.
-- `feedback`: Controls chat, title, subtitle, actionbar, and sound delivery after teleportation.
+- `feedback.chat-enabled`: Sends `messages.player.teleport-success` after teleportation (defaults to `false`).
+- `feedback.title-enabled`: Displays `messages.player.title` and `messages.player.subtitle` after teleportation (defaults to `false`).
+- `feedback.title-fade-in-ticks`: Title fade-in duration in ticks.
+- `feedback.title-stay-ticks`: Title stay duration in ticks.
+- `feedback.title-fade-out-ticks`: Title fade-out duration in ticks.
+- `feedback.actionbar-enabled`: Sends `messages.player.actionbar` after teleportation (defaults to `false`).
+- `feedback.sound-enabled`: Plays a sound effect after teleportation (defaults to `true`).
+- `feedback.sound-name`: Bukkit `Sound` enum name or namespaced key (defaults to `ENTITY_ENDERMAN_TELEPORT`).
+- `feedback.sound-volume`: Sound playback volume.
+- `feedback.sound-pitch`: Sound playback pitch.
+
+### advanced
+
+- `advanced.skip-existing-players`: When `true`, players for whom `Player#hasPlayedBefore()` returns `true` skip automatic RTP.
+- `advanced.initial-delay-ticks`: Delay after join or world change before starting RTP.
+- `advanced.timeout-seconds`: Maximum duration before cancelling an active RTP sequence and restoring protections.
+- `advanced.min-teleport-distance-blocks`: Minimum travel distance required to accept a `PlayerTeleportEvent` as the RTP landing.
+- `advanced.allowed-teleport-causes`: `PlayerTeleportEvent.TeleportCause` values accepted as completion triggers.
+- `advanced.database-file`: Local SQLite database filename inside `plugins/FirstJoinRTP/`, defaulting to `data.db`.
+- `advanced.debug`: Enables additional diagnostic log output.
 
 ### messages
 
