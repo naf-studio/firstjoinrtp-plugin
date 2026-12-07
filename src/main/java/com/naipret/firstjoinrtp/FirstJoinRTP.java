@@ -1,85 +1,144 @@
 package com.naipret.firstjoinrtp;
 
-import org.bukkit.ChatColor;
+import com.naipret.firstjoinrtp.action.PostRtpActionPipeline;
+import com.naipret.firstjoinrtp.command.FirstJoinRtpCommand;
+import com.naipret.firstjoinrtp.config.ConfigManager;
+import com.naipret.firstjoinrtp.config.PluginConfig;
+import com.naipret.firstjoinrtp.metrics.MetricsManager;
+import com.naipret.firstjoinrtp.rtp.ProtectionManager;
+import com.naipret.firstjoinrtp.rtp.RtpCoordinator;
+import com.naipret.firstjoinrtp.rtp.RtpStateMachine;
+import com.naipret.firstjoinrtp.scheduler.FoliaTaskScheduler;
+import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
+import com.naipret.firstjoinrtp.storage.LegacyPdcHelper;
+import com.naipret.firstjoinrtp.storage.PdcStorage;
+import com.naipret.firstjoinrtp.storage.PlayerStateStorage;
+import com.naipret.firstjoinrtp.storage.StorageFactory;
+import java.io.IOException;
 import org.bukkit.NamespacedKey;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
-
 /**
- * Main plugin class for FirstJoinRTP.
- * Manages plugin lifecycle, event listeners, and administrative commands.
+ * Main plugin entry point for FirstJoinRTP v2.
+ * Wires configuration, Folia-compatible scheduling, pluggable storage, RTP coordination,
+ * post-RTP actions, administrative commands, and bStats telemetry.
  */
 public class FirstJoinRTP extends JavaPlugin {
 
-    private RTPListener rtpListener;
-    private NamespacedKey rtpCompletedKey;
+    private NamespacedKey legacyCompletedKey;
+    private NamespacedKey completedWorldsKey;
+    private ConfigManager configManager;
+    private TaskScheduler taskScheduler;
+    private PlayerStateStorage storage;
+    private PluginConfig.StorageConfig activeStorageConfig;
+    private RtpCoordinator rtpCoordinator;
+    private MetricsManager metricsManager;
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
-        rtpCompletedKey = new NamespacedKey(this, "rtp_completed");
+        this.legacyCompletedKey = new NamespacedKey(this, LegacyPdcHelper.LEGACY_COMPLETED_KEY);
+        this.completedWorldsKey = new NamespacedKey(this, LegacyPdcHelper.COMPLETED_WORLDS_KEY);
 
-        rtpListener = new RTPListener(this);
-        getServer().getPluginManager().registerEvents(rtpListener, this);
+        this.configManager = new ConfigManager(this);
+        PluginConfig config = configManager.load();
 
-        getLogger().info("FirstJoinRTP has been enabled.");
+        this.taskScheduler = new FoliaTaskScheduler(this);
+        initializeStorage(config.storage());
+
+        RtpStateMachine stateMachine = new RtpStateMachine();
+        ProtectionManager protectionManager = new ProtectionManager(this, taskScheduler);
+        PostRtpActionPipeline actionPipeline = new PostRtpActionPipeline(taskScheduler, getLogger());
+
+        this.rtpCoordinator = new RtpCoordinator(
+                configManager::getConfig,
+                () -> this.storage,
+                taskScheduler,
+                stateMachine,
+                protectionManager,
+                actionPipeline,
+                getLogger());
+
+        getServer().getPluginManager().registerEvents(new RTPListener(rtpCoordinator), this);
+
+        FirstJoinRtpCommand commandHandler = new FirstJoinRtpCommand(
+                getDescription().getVersion(),
+                configManager::getConfig,
+                () -> this.storage,
+                rtpCoordinator,
+                this::reloadPlugin,
+                getLogger());
+
+        PluginCommand rootCommand = getCommand("firstjoinrtp");
+        if (rootCommand != null) {
+            rootCommand.setExecutor(commandHandler);
+            rootCommand.setTabCompleter(commandHandler);
+        }
+
+        this.metricsManager = new MetricsManager(this, configManager::getConfig);
+        metricsManager.start();
+
+        getLogger().info("FirstJoinRTP v" + getDescription().getVersion()
+                + " enabled (mode=" + config.rtp().mode()
+                + ", storage=" + config.storage().type() + ").");
     }
 
     @Override
     public void onDisable() {
-        if (rtpListener != null) {
-            rtpListener.cleanup();
+        if (rtpCoordinator != null) {
+            rtpCoordinator.shutdown();
+        }
+        if (taskScheduler != null) {
+            taskScheduler.cancelAllTasks();
+        }
+        if (storage != null) {
+            storage.shutdown();
+            storage = null;
+        }
+        if (metricsManager != null) {
+            metricsManager.shutdown();
+            metricsManager = null;
         }
         getLogger().info("FirstJoinRTP has been disabled.");
     }
 
-    @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (command.getName().equalsIgnoreCase("firstjoinrtp")) {
-            if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
-                if (!sender.hasPermission("firstjoinrtp.admin")) {
-                    sender.sendMessage(ChatColor.RED
-                            + "[FirstJoinRTP] You do not have permission to execute this command.");
-                    return true;
-                }
-
-                reloadConfig();
-                if (rtpListener != null) {
-                    rtpListener.reloadConfig();
-                }
-                sender.sendMessage(ChatColor.GREEN + "[FirstJoinRTP] Configuration reloaded successfully.");
-                getLogger().info("Configuration reloaded by " + sender.getName() + ".");
-                return true;
-            }
-
-            sender.sendMessage(ChatColor.YELLOW + "[FirstJoinRTP] Usage: /" + label + " reload");
-            return true;
+    /**
+     * Reloads configuration from disk and reinitializes storage if backend settings changed.
+     */
+    public void reloadPlugin() {
+        if (configManager == null) {
+            return;
         }
-        return false;
-    }
-
-    @Override
-    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (command.getName().equalsIgnoreCase("firstjoinrtp") && args.length == 1) {
-            if (sender.hasPermission("firstjoinrtp.admin")
-                    && "reload".startsWith(args[0].toLowerCase(Locale.ROOT))) {
-                return Collections.singletonList("reload");
-            }
+        PluginConfig refreshed = configManager.load();
+        if (!refreshed.storage().equals(activeStorageConfig)) {
+            initializeStorage(refreshed.storage());
         }
-        return Collections.emptyList();
     }
 
     /**
-     * Retrieves the NamespacedKey identifying completed RTP status in player persistent storage.
+     * Returns the legacy v1.7 {@code rtp_completed} namespaced key.
      *
-     * @return The NamespacedKey instance.
+     * @return Legacy namespaced key.
      */
     public NamespacedKey getRtpCompletedKey() {
-        return rtpCompletedKey;
+        return legacyCompletedKey;
+    }
+
+    private void initializeStorage(PluginConfig.StorageConfig storageConfig) {
+        if (this.storage != null) {
+            this.storage.shutdown();
+        }
+        PlayerStateStorage candidate = StorageFactory.create(
+                storageConfig, getDataFolder(), legacyCompletedKey, completedWorldsKey, getLogger());
+        try {
+            candidate.initialize();
+            this.storage = candidate;
+            this.activeStorageConfig = storageConfig;
+        } catch (IOException ex) {
+            getLogger().severe("Failed to initialize " + storageConfig.type()
+                    + " storage: " + ex.getMessage() + ". Falling back to PDC storage.");
+            this.storage = new PdcStorage(legacyCompletedKey, completedWorldsKey);
+            this.activeStorageConfig = storageConfig;
+        }
     }
 }
