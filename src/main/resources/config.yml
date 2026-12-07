@@ -122,7 +122,7 @@ advanced:
   # Allows login plugins and client chunk state to settle.
   initial-delay-ticks: 10
 
-  # Maximum seconds allowed for an active RTP sequence before cancelling and
+  # Maximum seconds allowed for an active RTP sequence before canceling and
   # restoring player visibility and protections.
   timeout-seconds: 15
 

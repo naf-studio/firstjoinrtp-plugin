@@ -162,7 +162,7 @@ public class RtpCoordinator {
     }
 
     /**
-     * Indicates whether damage should be cancelled for the given player.
+     * Indicates whether damage should be canceled for the given player.
      *
      * @param playerId Player UUID.
      * @return True if damage protection is active.
@@ -172,7 +172,7 @@ public class RtpCoordinator {
     }
 
     /**
-     * Indicates whether mob targeting should be cancelled for the given player.
+     * Indicates whether mob targeting should be canceled for the given player.
      *
      * @param playerId Player UUID.
      * @return True if mob target protection is active.

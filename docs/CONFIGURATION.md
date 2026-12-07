@@ -88,7 +88,7 @@ commands: []
 
 - `advanced.skip-existing-players`: When `true`, players for whom `Player#hasPlayedBefore()` returns `true` skip automatic RTP.
 - `advanced.initial-delay-ticks`: Delay after join or world change before starting RTP.
-- `advanced.timeout-seconds`: Maximum duration before cancelling an active RTP sequence and restoring protections.
+- `advanced.timeout-seconds`: Maximum duration before canceling an active RTP sequence and restoring protections.
 - `advanced.min-teleport-distance-blocks`: Minimum travel distance required to accept a `PlayerTeleportEvent` as the RTP landing.
 - `advanced.allowed-teleport-causes`: `PlayerTeleportEvent.TeleportCause` values accepted as completion triggers.
 - `advanced.database-file`: Local SQLite database filename inside `plugins/FirstJoinRTP/`, defaulting to `data.db`.

@@ -111,7 +111,7 @@ public record PluginConfig(
      *
      * @param skipExistingPlayers Whether players with prior server join history skip RTP.
      * @param initialDelayTicks Ticks to wait before initiating RTP.
-     * @param timeoutSeconds Maximum seconds before cancelling an active RTP sequence.
+     * @param timeoutSeconds Maximum seconds before canceling an active RTP sequence.
      * @param minTeleportDistanceBlocks Minimum travel distance for teleport detection.
      * @param allowedTeleportCauses Teleport causes accepted as RTP completion.
      * @param databaseFile Local SQLite database file name inside the plugin data folder.

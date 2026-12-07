@@ -96,6 +96,15 @@ class ConfigManagerTest {
                   command: ""
                 respawn:
                   commands: []
+                protection:
+                  blindness-duration-ticks: 0
+                  grace-period-ticks: -5
+                feedback:
+                  title-fade-in-ticks: -1
+                  title-stay-ticks: -2
+                  title-fade-out-ticks: -3
+                  sound-volume: -0.5
+                  sound-pitch: -1.0
                 advanced:
                   skip-existing-players: true
                   initial-delay-ticks: -5
@@ -113,7 +122,14 @@ class ConfigManagerTest {
         assertEquals(List.of("world"), config.worlds());
         assertEquals("[CONSOLE] spreadplayers 0 0 150 10000 false %player%", config.rtp().command());
         assertTrue(config.respawn().commands().isEmpty());
+        assertEquals(1, config.protection().blindnessDurationTicks());
+        assertEquals(0L, config.protection().gracePeriodTicks());
         assertFalse(config.feedback().chatEnabled());
+        assertEquals(0, config.feedback().titleFadeInTicks());
+        assertEquals(0, config.feedback().titleStayTicks());
+        assertEquals(0, config.feedback().titleFadeOutTicks());
+        assertEquals(0.0f, config.feedback().soundVolume());
+        assertEquals(0.0f, config.feedback().soundPitch());
         assertTrue(config.advanced().skipExistingPlayers());
         assertEquals(0L, config.advanced().initialDelayTicks());
         assertEquals(1L, config.advanced().timeoutSeconds());
