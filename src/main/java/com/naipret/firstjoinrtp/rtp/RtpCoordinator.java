@@ -201,13 +201,18 @@ public class RtpCoordinator {
     }
 
     private boolean startRtp(Player player, World targetWorld) {
+        PluginConfig config = configSupplier.get();
+        if (config.rtp().commands().isEmpty()) {
+            logDebug(config, "Skipping " + player.getName() + ": rtp.commands is empty (RTP disabled).");
+            return false;
+        }
+
         UUID uuid = player.getUniqueId();
         Optional<PlayerRtpSession> sessionOpt = stateMachine.beginSession(uuid, targetWorld.getName());
         if (sessionOpt.isEmpty()) {
             return false;
         }
         PlayerRtpSession session = sessionOpt.get();
-        PluginConfig config = configSupplier.get();
 
         logConsole(config.messages().console().rtpStarted(), Map.of(
                 "%player%", player.getName(),

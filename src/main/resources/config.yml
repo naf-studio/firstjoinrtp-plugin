@@ -26,23 +26,27 @@ worlds:
 # Random Teleport
 # ------------------------------------------------------------------------------
 rtp:
-  # Command executed to trigger random teleportation.
+  # Ordered commands executed to trigger random teleportation.
   # Supports [CONSOLE] (default if omitted) and [PLAYER] prefixes.
   # Placeholders: %player%, %world%
+  # Set to [] to disable random teleportation.
   #
   # Verified Configuration Presets:
-  #   Vanilla spreadplayers:
-  #     command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
+  #   Vanilla spreadplayers (default):
+  #     - "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
   #   CMI:
-  #     command: "[CONSOLE] cmi rt %player% %world%"
+  #     - "[CONSOLE] cmi rt %player% %world%"
   #   BetterRTP:
-  #     command: "[CONSOLE] betterrtp player %player% %world%"
+  #     - "[CONSOLE] betterrtp player %player% %world%"
   #   HuskHomes:
-  #     command: "[CONSOLE] huskhomes:rtp %player% %world%"
+  #     - "[CONSOLE] huskhomes:rtp %player% %world%"
   #   EssentialsX (console cannot target another player with /tpr; requires
   #   essentials.tpr permission on the player):
-  #     command: "[PLAYER] essentials:tpr"
-  command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
+  #     - "[PLAYER] essentials:tpr"
+  #   Disable:
+  #     commands: []
+  commands:
+    - "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
 
 # ------------------------------------------------------------------------------
 # Respawn and Post-Teleport Commands

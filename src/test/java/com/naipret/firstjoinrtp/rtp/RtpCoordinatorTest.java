@@ -226,6 +226,44 @@ class RtpCoordinatorTest {
         verify(player, never()).sendMessage(contains("Failed"));
     }
 
+    @Test
+    void skipsRtpWhenRtpCommandsListIsEmpty() {
+        PluginConfig disabledRtpConfig = new PluginConfig(
+                "2.0.0",
+                List.of("world"),
+                new PluginConfig.RtpConfig(List.of()),
+                new PluginConfig.RespawnConfig(List.of()),
+                new PluginConfig.ProtectionConfig(true, true, true, false, 60, 40L),
+                new PluginConfig.FeedbackConfig(
+                        false, false, 10, 40, 10, false, false, "ENTITY_ENDERMAN_TELEPORT", 1.0f, 1.0f),
+                new PluginConfig.AdvancedConfig(false, 0L, 15L, 10, Set.of(), "data.db", true),
+                buildConfig(false, 0L, 40L, true).messages());
+        PlayerStateStorage storage = mock(PlayerStateStorage.class);
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        RtpStateMachine stateMachine = new RtpStateMachine();
+        ProtectionManager protection = mock(ProtectionManager.class);
+        PostRtpActionPipeline pipeline = mock(PostRtpActionPipeline.class);
+
+        RtpCoordinator coordinator = new RtpCoordinator(
+                () -> disabledRtpConfig,
+                () -> storage,
+                scheduler,
+                stateMachine,
+                protection,
+                pipeline,
+                new CommandRtpProvider(scheduler),
+                Logger.getLogger("RtpCoordinatorTest-disabled"));
+
+        World world = mock(World.class);
+        when(world.getName()).thenReturn("world");
+        Player player = mockPlayer("Alex", false, false);
+
+        coordinator.handlePlayerEnterWorld(player, world, true);
+
+        assertTrue(stateMachine.getState(player.getUniqueId()).isEmpty());
+        verify(protection, never()).applyProtections(any(), any());
+    }
+
     private Player mockPlayer(String name, boolean bypass, boolean playedBefore) {
         Player player = mock(Player.class);
         UUID uuid = UUID.randomUUID();
@@ -242,7 +280,7 @@ class RtpCoordinatorTest {
         return new PluginConfig(
                 "2.0.0",
                 List.of("world"),
-                new PluginConfig.RtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%"),
+                new PluginConfig.RtpConfig(List.of("[CONSOLE] spreadplayers 0 0 150 1000 false %player%")),
                 new PluginConfig.RespawnConfig(List.of()),
                 new PluginConfig.ProtectionConfig(true, true, true, false, 60, graceTicks),
                 new PluginConfig.FeedbackConfig(

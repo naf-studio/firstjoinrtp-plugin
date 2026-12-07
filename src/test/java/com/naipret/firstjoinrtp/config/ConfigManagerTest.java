@@ -34,7 +34,7 @@ class ConfigManagerTest {
 
         assertEquals("2.0.0", config.configVersion());
         assertEquals(List.of("world"), config.worlds());
-        assertEquals("[CONSOLE] spreadplayers 0 0 150 10000 false %player%", config.rtp().command());
+        assertEquals(List.of("[CONSOLE] spreadplayers 0 0 150 10000 false %player%"), config.rtp().commands());
         assertEquals(List.of("[CONSOLE] spawnpoint %player% %x% %y% %z%"), config.respawn().commands());
         assertFalse(config.feedback().chatEnabled());
         assertFalse(config.feedback().titleEnabled());
@@ -93,7 +93,7 @@ class ConfigManagerTest {
                 config-version: "2.0.0"
                 worlds: []
                 rtp:
-                  command: ""
+                  commands: []
                 respawn:
                   commands: []
                 protection:
@@ -120,7 +120,7 @@ class ConfigManagerTest {
         PluginConfig config = manager.load();
 
         assertEquals(List.of("world"), config.worlds());
-        assertEquals("[CONSOLE] spreadplayers 0 0 150 10000 false %player%", config.rtp().command());
+        assertTrue(config.rtp().commands().isEmpty());
         assertTrue(config.respawn().commands().isEmpty());
         assertEquals(1, config.protection().blindnessDurationTicks());
         assertEquals(0L, config.protection().gracePeriodTicks());
@@ -143,7 +143,8 @@ class ConfigManagerTest {
                   - "survival"
                   - "resource"
                 rtp:
-                  command: "[CONSOLE] cmi rt %player% %world%"
+                  commands:
+                    - "[CONSOLE] cmi rt %player% %world%"
                 feedback:
                   chat-enabled: true
                 advanced:
@@ -155,7 +156,7 @@ class ConfigManagerTest {
         assertEquals(List.of("survival", "resource"), reloaded.worlds());
         assertTrue(reloaded.isTargetWorld("SURVIVAL"));
         assertFalse(reloaded.isTargetWorld("world_nether"));
-        assertEquals("[CONSOLE] cmi rt %player% %world%", reloaded.rtp().command());
+        assertEquals(List.of("[CONSOLE] cmi rt %player% %world%"), reloaded.rtp().commands());
         assertEquals(List.of("[CONSOLE] spawnpoint %player% %x% %y% %z%"), reloaded.respawn().commands());
         assertTrue(reloaded.feedback().chatEnabled());
         assertEquals("custom.db", reloaded.advanced().databaseFile());

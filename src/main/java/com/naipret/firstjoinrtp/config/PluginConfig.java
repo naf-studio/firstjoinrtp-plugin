@@ -47,9 +47,9 @@ public record PluginConfig(
     /**
      * Random teleport command configuration.
      *
-     * @param command Command template with optional {@code [CONSOLE]} or {@code [PLAYER]} prefix.
+     * @param commands Ordered commands executed to trigger random teleportation.
      */
-    public record RtpConfig(String command) {
+    public record RtpConfig(List<String> commands) {
     }
 
     /**

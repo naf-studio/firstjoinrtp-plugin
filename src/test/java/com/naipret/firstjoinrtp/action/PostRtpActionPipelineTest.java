@@ -133,7 +133,7 @@ class PostRtpActionPipelineTest {
         return new PluginConfig(
                 "2.0.0",
                 List.of("world"),
-                new PluginConfig.RtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%"),
+                new PluginConfig.RtpConfig(List.of("[CONSOLE] spreadplayers 0 0 150 1000 false %player%")),
                 new PluginConfig.RespawnConfig(commands),
                 new PluginConfig.ProtectionConfig(true, true, true, false, 60, 40L),
                 new PluginConfig.FeedbackConfig(

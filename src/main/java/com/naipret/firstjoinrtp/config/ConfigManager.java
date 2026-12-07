@@ -138,13 +138,11 @@ public class ConfigManager {
             worlds.add("world");
         }
 
-        String rtpCommand = yaml.getString("rtp.command", DEFAULT_RTP_COMMAND);
-        if (rtpCommand == null || rtpCommand.isBlank()) {
-            rtpCommand = DEFAULT_RTP_COMMAND;
-        }
-        PluginConfig.RtpConfig rtp = new PluginConfig.RtpConfig(rtpCommand.trim());
+        List<String> rtpCommands = parseCommandList(yaml, "rtp.commands", DEFAULT_RTP_COMMAND);
+        PluginConfig.RtpConfig rtp =
+                new PluginConfig.RtpConfig(Collections.unmodifiableList(rtpCommands));
 
-        List<String> respawnCommands = parseRespawnCommands(yaml);
+        List<String> respawnCommands = parseCommandList(yaml, "respawn.commands", DEFAULT_RESPAWN_COMMAND);
         PluginConfig.RespawnConfig respawn =
                 new PluginConfig.RespawnConfig(Collections.unmodifiableList(respawnCommands));
 
@@ -201,12 +199,12 @@ public class ConfigManager {
                 messages);
     }
 
-    private List<String> parseRespawnCommands(FileConfiguration yaml) {
-        if (!yaml.contains("respawn.commands")) {
-            return List.of(DEFAULT_RESPAWN_COMMAND);
+    private List<String> parseCommandList(FileConfiguration yaml, String path, String defaultCommand) {
+        if (!yaml.contains(path)) {
+            return List.of(defaultCommand);
         }
         List<String> commands = new ArrayList<>();
-        for (String cmd : yaml.getStringList("respawn.commands")) {
+        for (String cmd : yaml.getStringList(path)) {
             if (cmd != null && !cmd.isBlank()) {
                 commands.add(cmd.trim());
             }

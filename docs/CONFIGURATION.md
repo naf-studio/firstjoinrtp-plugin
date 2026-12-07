@@ -14,25 +14,33 @@ When FirstJoinRTP detects a `config.yml` whose `config-version` does not match t
 
 ### rtp
 
-- `rtp.command`: Command template executed to trigger random teleportation. Supports `[CONSOLE]` (default) and `[PLAYER]` prefixes with `%player%` and `%world%` placeholders.
+- `rtp.commands`: Ordered list of `[CONSOLE]` (default) and `[PLAYER]` commands executed to trigger random teleportation. Supports `%player%` and `%world%` placeholders. Set to `[]` to disable random teleportation.
 
 Verified command presets embedded in `config.yml`:
 
 ```yaml
-# Vanilla spreadplayers
-command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
+# Vanilla spreadplayers (default)
+commands:
+  - "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
 
 # CMI
-command: "[CONSOLE] cmi rt %player% %world%"
+commands:
+  - "[CONSOLE] cmi rt %player% %world%"
 
 # BetterRTP
-command: "[CONSOLE] betterrtp player %player% %world%"
+commands:
+  - "[CONSOLE] betterrtp player %player% %world%"
 
 # HuskHomes
-command: "[CONSOLE] huskhomes:rtp %player% %world%"
+commands:
+  - "[CONSOLE] huskhomes:rtp %player% %world%"
 
 # EssentialsX (console cannot target another player with /tpr; requires essentials.tpr)
-command: "[PLAYER] essentials:tpr"
+commands:
+  - "[PLAYER] essentials:tpr"
+
+# Disable RTP
+commands: []
 ```
 
 ### respawn

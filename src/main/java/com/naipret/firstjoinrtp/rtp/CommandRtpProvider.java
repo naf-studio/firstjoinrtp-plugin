@@ -31,27 +31,32 @@ public class CommandRtpProvider implements RtpProvider {
             World targetWorld,
             PluginConfig config,
             Consumer<String> onFailed) {
-        String rawCommand = config.rtp().command();
-        String resolved = PlaceholderResolver.resolveLocation(
-                rawCommand, player.getName(), null, targetWorld.getName());
-        CommandSpec spec = CommandSpec.parse(resolved);
-        if (spec == null) {
-            onFailed.accept("Configured rtp.command is empty.");
-            return;
+        boolean dispatchedAny = false;
+        for (String rawCommand : config.rtp().commands()) {
+            String resolved = PlaceholderResolver.resolveLocation(
+                    rawCommand, player.getName(), null, targetWorld.getName());
+            CommandSpec spec = CommandSpec.parse(resolved);
+            if (spec == null) {
+                continue;
+            }
+            dispatchedAny = true;
+            if (spec.executor() == CommandSpec.Executor.CONSOLE) {
+                scheduler.runGlobal(() -> {
+                    if (player.isOnline()) {
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), spec.command());
+                    }
+                });
+            } else {
+                scheduler.runAtEntity(player, () -> {
+                    if (player.isOnline()) {
+                        player.performCommand(spec.command());
+                    }
+                });
+            }
         }
 
-        if (spec.executor() == CommandSpec.Executor.CONSOLE) {
-            scheduler.runGlobal(() -> {
-                if (player.isOnline()) {
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), spec.command());
-                }
-            });
-        } else {
-            scheduler.runAtEntity(player, () -> {
-                if (player.isOnline()) {
-                    player.performCommand(spec.command());
-                }
-            });
+        if (!dispatchedAny) {
+            onFailed.accept("Configured rtp.commands is empty.");
         }
     }
 }
