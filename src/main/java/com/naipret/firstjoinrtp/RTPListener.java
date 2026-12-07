@@ -2,6 +2,7 @@ package com.naipret.firstjoinrtp;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -51,7 +52,7 @@ public class RTPListener implements Listener {
     /**
      * Reloads configuration properties from disk.
      */
-    public void reloadConfig() {
+    public final void reloadConfig() {
         this.targetWorld = plugin.getConfig().getString("target-world", "world");
         this.rtpCommandEnabled = plugin.getConfig().getBoolean("rtp-command-enabled", true);
         this.rtpCommand = plugin.getConfig().getString("rtp-command",
@@ -201,7 +202,11 @@ public class RTPListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerTeleport(PlayerTeleportEvent event) {
         Location to = event.getTo();
-        if (to == null || to.getWorld() == null) {
+        if (to == null) {
+            return;
+        }
+        World toWorld = to.getWorld();
+        if (toWorld == null) {
             return;
         }
 
@@ -213,13 +218,14 @@ public class RTPListener implements Listener {
         }
 
         Location from = event.getFrom();
-        if (from.getWorld() != null
-                && from.getWorld().equals(to.getWorld())
+        World fromWorld = from.getWorld();
+        if (fromWorld != null
+                && fromWorld.equals(toWorld)
                 && from.distanceSquared(to) < 100) {
             return;
         }
 
-        if (to.getWorld().getName().equalsIgnoreCase(targetWorld)
+        if (toWorld.getName().equalsIgnoreCase(targetWorld)
                 && (event.getCause() == PlayerTeleportEvent.TeleportCause.COMMAND
                         || event.getCause() == PlayerTeleportEvent.TeleportCause.PLUGIN
                         || event.getCause() == PlayerTeleportEvent.TeleportCause.UNKNOWN)) {
@@ -315,9 +321,10 @@ public class RTPListener implements Listener {
             command = command.substring(1).trim();
         }
 
-        String worldName = (loc != null && loc.getWorld() != null)
-                ? loc.getWorld().getName()
-                : (player.getWorld() != null ? player.getWorld().getName() : targetWorld);
+        World locWorld = loc != null ? loc.getWorld() : null;
+        String worldName = locWorld != null
+                ? locWorld.getName()
+                : player.getWorld().getName();
 
         command = command.replace("%player%", player.getName())
                 .replace("%world%", worldName);

@@ -8,6 +8,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Main plugin class for FirstJoinRTP.
@@ -42,7 +43,8 @@ public class FirstJoinRTP extends JavaPlugin {
         if (command.getName().equalsIgnoreCase("firstjoinrtp")) {
             if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
                 if (!sender.hasPermission("firstjoinrtp.admin")) {
-                    sender.sendMessage(ChatColor.RED + "[FirstJoinRTP] You do not have permission to execute this command.");
+                    sender.sendMessage(ChatColor.RED
+                            + "[FirstJoinRTP] You do not have permission to execute this command.");
                     return true;
                 }
 
@@ -64,7 +66,8 @@ public class FirstJoinRTP extends JavaPlugin {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (command.getName().equalsIgnoreCase("firstjoinrtp") && args.length == 1) {
-            if (sender.hasPermission("firstjoinrtp.admin") && "reload".startsWith(args[0].toLowerCase())) {
+            if (sender.hasPermission("firstjoinrtp.admin")
+                    && "reload".startsWith(args[0].toLowerCase(Locale.ROOT))) {
                 return Collections.singletonList("reload");
             }
         }
