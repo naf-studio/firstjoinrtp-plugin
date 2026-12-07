@@ -2,19 +2,41 @@ name: FirstJoinRTP
 version: "${project.version}"
 main: com.naipret.firstjoinrtp.FirstJoinRTP
 api-version: "1.20"
-description: Lightweight Bukkit/Paper plugin providing safe first-join RTP and spawnpoint setup.
+description: Lightweight plugin providing safe first-join RTP and spawnpoint setup across Spigot, Paper, and Folia.
 author: naipret
 website: https://github.com/naf-studio/firstjoinrtp-plugin
-folia-supported: false
+folia-supported: true
 
 commands:
   firstjoinrtp:
-    description: Manage FirstJoinRTP configuration.
-    aliases: [fjrtp]
-    permission: firstjoinrtp.admin
-    usage: /<command> reload
+    description: Manage FirstJoinRTP configuration and player RTP state.
+    usage: /<command> <reload|status|reset|trigger|version>
 
 permissions:
-  firstjoinrtp.admin:
-    description: Allows reloading the FirstJoinRTP configuration.
+  firstjoinrtp.admin.*:
+    description: Grants access to all FirstJoinRTP administrative subcommands.
     default: op
+    children:
+      firstjoinrtp.admin.reload: true
+      firstjoinrtp.admin.status: true
+      firstjoinrtp.admin.reset: true
+      firstjoinrtp.admin.trigger: true
+      firstjoinrtp.admin.version: true
+  firstjoinrtp.admin.reload:
+    description: Allows reloading FirstJoinRTP configuration.
+    default: op
+  firstjoinrtp.admin.status:
+    description: Allows inspecting player RTP completion status.
+    default: op
+  firstjoinrtp.admin.reset:
+    description: Allows resetting player RTP completion state.
+    default: op
+  firstjoinrtp.admin.trigger:
+    description: Allows manually triggering RTP for an online player.
+    default: op
+  firstjoinrtp.admin.version:
+    description: Allows viewing the installed FirstJoinRTP version.
+    default: op
+  firstjoinrtp.bypass:
+    description: Skips automatic first-join RTP when entering target worlds.
+    default: false

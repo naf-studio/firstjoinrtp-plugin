@@ -1,85 +1,88 @@
-# Contributing to FirstJoinRTP Plugin
+# Contributing to FirstJoinRTP
 
-Thank you for your interest in contributing to the firstjoinrtp-plugin project at NAF Studio. This document outlines our engineering standards, contribution workflow, and Bukkit/Paper architectural conventions.
+This document describes engineering standards, contribution workflow, and architectural conventions for `firstjoinrtp-plugin`.
 
----
+## 1. Branching Strategy and Workflow
 
-## 1. Branching Strategy & Workflow
+This project uses trunk-based development:
 
-This project adheres to a streamlined Trunk-based Development model:
-
-- `main`: The stable production branch. All modifications targeting `main` must be submitted via a Pull Request (PR) and pass continuous integration checks.
-- Working branches should be branched directly from `main` using structured naming:
-  - `feat/<short-description>`: New functionality, listeners, or configuration options.
-  - `fix/<short-description>`: Bug fixes, teleportation edge cases, or exception handling.
-  - `refactor/<short-description>`: Internal code refactoring or performance optimizations.
-  - `chore/<short-description>`: Build tool updates, dependency updates, or CI maintenance.
-  - `docs/<short-description>`: Documentation and guide revisions.
-
----
+- `main`: Stable production branch. All changes targeting `main` must arrive through a pull request and pass continuous integration checks.
+- Feature branches start from `main` with a descriptive prefix:
+  - `feat/<short-description>`: New functionality, providers, listeners, or configuration options.
+  - `fix/<short-description>`: Bug fixes, teleportation edge cases, or error handling improvements.
+  - `refactor/<short-description>`: Internal code restructuring without behavioral changes.
+  - `chore/<short-description>`: Build tooling, dependency maintenance, or CI updates.
+  - `docs/<short-description>`: Documentation updates.
 
 ## 2. Commit Standards
 
 ### 2.1. Conventional Commits
 
-All commit messages must adhere to the Conventional Commits specification:
+All commit messages must follow the Conventional Commits specification:
 
 ```text
 <type>(<scope>): <short description in lowercase>
 ```
 
-- Allowed Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`.
-- Optional Scope: Component or module name (e.g., `listener`, `config`, `teleport`, `build`).
-- Description: Concise imperative sentence in lowercase without trailing punctuation.
+- Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Optional scope: Component or module name such as `config`, `storage`, `rtp`, `command`, `scheduler`, or `build`.
+- Subject: Concise imperative phrase in lowercase with no trailing period, maximum 72 characters.
 
 ### 2.2. Atomic Commits
 
-- Each commit must address a single logical concern.
-- Never mix formatting changes, dependency updates, and gameplay logic within the same commit.
-- Every commit must leave the codebase in a compilable state.
+- Keep each commit focused on one logical change.
+- Separate formatting updates, dependency upgrades, and runtime behavior changes into distinct commits.
+- Keep the project compilable at every commit.
 
----
+## 3. Prose and Documentation Standards
 
-## 3. Code Style & Documentation Standards
+All documentation, comments, configuration text, commit messages, and pull request descriptions must comply with [docs/WRITING_STYLE.md](docs/WRITING_STYLE.md).
 
-### 3.1. Build Tooling & Verification Pipeline
+### Pre-Merge Style Checklist
 
-- Build Tool: Apache Maven (bundled via `./mvnw` and `.\mvnw.cmd`).
-- Target Runtime: Java 17 bytecode format (`--release 17`), maintaining compatibility with Java 17 through Java 25.
-- Verify compilation locally prior to submitting changes:
+1. All prose, comments, and identifiers use standard US English.
+2. Zero decorative emojis appear in code, docs, configs, or commits.
+3. Zero mid-sentence bold text or bold-term-colon bullet formulas appear in Markdown.
+4. Headings and prose spell out `and` without using the ampersand symbol.
+5. Prose avoids slash-joined compound words.
+6. Backticks wrap only exact technical identifiers.
+7. Text omits marketing adjectives and ceremonial summaries.
 
-  ```bash
-  ./mvnw clean package
-  ```
+## 4. Code Quality and Verification
 
-  On Windows:
+- Build tool: Apache Maven via `./mvnw` on Unix or `.\mvnw.cmd` on Windows.
+- Target bytecode: Java 17 (`--release 17`), supporting Java 17 through Java 25 runtimes.
+- Local git hooks: Running any Maven lifecycle command (for example `./mvnw initialize`) installs JVM-native POSIX hooks from `config/git-hooks/` via `git-build-hook-maven-plugin`. No Python, Rust, or Node.js tools are required.
+  - `pre-commit`: Blocks direct commits to `main` and runs `./mvnw -B spotless:check checkstyle:check`.
+  - `commit-msg`: Validates Conventional Commits syntax and subject length.
+- Local verification command:
 
-  ```cmd
-  .\mvnw.cmd clean package
-  ```
+```bash
+./mvnw -B clean verify spotless:check checkstyle:check spotbugs:check
+```
 
-### 3.2. Comment Hygiene & Javadoc
+On Windows:
 
-- Write clean, self-documenting code. Avoid trivial line-by-line comments (e.g., `// loop through players`, `// cancel event`).
-- Standard Javadoc is required on all classes and public methods:
-  - Concise imperative summary in the first line.
-  - Detailed `@param` and `@return` tags where applicable.
+```powershell
+.\mvnw.cmd -B clean verify spotless:check checkstyle:check spotbugs:check
+```
 
----
+To apply formatting automatically:
 
-## 4. Minecraft Architecture & Compatibility Principles
+```bash
+./mvnw spotless:apply
+```
 
-- Maintain the Spigot API abstraction as the primary dependency, ensuring out-of-the-box support across Spigot, Paper, Purpur, Gale, and LeafMC servers running Minecraft 1.20.4–1.20.6, 1.21.x, and 26.x.
-- Always check `player.isOnline()` in delayed runnables to avoid operating on disconnected sessions.
-- Ensure all tracking sets and scheduled tasks are properly flushed in `onDisable()` to prevent memory leaks during server reloads.
-- Utilize Bukkit's native `PersistentDataContainer` with namespaced keys rather than external file persistence for player teleport status.
+## 5. Minecraft Architecture Principles
 
----
+- Maintain Spigot API compatibility across Spigot, Paper, Purpur, Gale, LeafMC, and Folia for Minecraft `1.20.4` through `26.x`.
+- Route all scheduled work through the Folia-compatible `TaskScheduler` abstraction instead of calling `BukkitRunnable` directly.
+- Verify `player.isOnline()` before interacting with players inside asynchronous or delayed callbacks.
+- Clean up session state, scheduled tasks, storage connections, and metrics in `onDisable()`.
 
-## 5. Pull Request Process
+## 6. Pull Request Process
 
-1. Ensure your feature branch is rebased on top of the latest `main`.
-2. Verify local compilation succeeds with `./mvnw clean package` (or `.\mvnw.cmd clean package`).
-3. Open a Pull Request on GitHub. The pre-configured template will be populated automatically.
-4. Provide a clear summary of your changes and reference relevant issues (e.g., `Closes #12`).
-5. Merging requires passing CI workflows and maintainer approval.
+1. Rebase your working branch on the latest `main`.
+2. Run `./mvnw -B clean verify spotless:check checkstyle:check spotbugs:check`.
+3. Open a pull request against `main` and complete every item in the pull request template.
+4. Reference related issues using `Closes #<number>`.

@@ -1,29 +1,190 @@
-# Target world to check for first join RTP
-target-world: "world"
-
-# Whether to enable the custom Random Teleport command execution
-rtp-command-enabled: true
-
-# Command to execute for Random Teleport
-# Used when the player enters the target world for the first time.
+# ==============================================================================
+# FirstJoinRTP Configuration
+# ==============================================================================
+# This file is self-documented. Every option explains its purpose, valid values,
+# and unit suffix.
 #
-# Placeholders: %player%, %world%
+# Unit suffixes used across this file:
+#   -ticks   : Server ticks (20 ticks equal 1 second).
+#   -seconds : Wall-clock seconds.
+#   -blocks  : World coordinates or block distances.
 #
-# Default (Vanilla): "spreadplayers 0 0 150 10000 false %player%"
-# CMI Recommendation: "cmi rt %player% %world%"
-rtp-command: "spreadplayers 0 0 150 10000 false %player%"
+# Do not edit config-version manually. When an incompatible schema version is
+# detected, FirstJoinRTP backs up the existing file to config.yml.bak and
+# generates a fresh configuration.
+config-version: "2.0.0"
 
-# Whether to enable the custom spawnpoint command execution
-spawnpoint-command-enabled: true
+# ------------------------------------------------------------------------------
+# Target Worlds
+# ------------------------------------------------------------------------------
+# List of world names where first-join RTP triggers when a player enters that
+# world for the first time. Comparison is case-insensitive.
+worlds:
+  - "world"
 
-# Command to set the player's spawnpoint or home after successful RTP.
-#
-# Placeholders: %player%, %world%, %x%, %y%, %z%
-#
-# Default (Vanilla): "spawnpoint %player% %x% %y% %z%"
-# CMI Recommendation: "cmi sethome firstspawn %player% -p -l:%world%;%x%;%y%;%z% -overwrite"
-spawnpoint-command: "spawnpoint %player% %x% %y% %z%"
+# ------------------------------------------------------------------------------
+# Random Teleport
+# ------------------------------------------------------------------------------
+rtp:
+  # Ordered commands executed to trigger random teleportation.
+  # Supports [CONSOLE] (default if omitted) and [PLAYER] prefixes.
+  # Placeholders: %player%, %world%
+  # Set to [] to disable random teleportation.
+  #
+  # Verified Configuration Presets:
+  #   Vanilla spreadplayers (default):
+  #     - "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
+  #   CMI:
+  #     - "[CONSOLE] cmi rt %player% %world%"
+  #   BetterRTP:
+  #     - "[CONSOLE] betterrtp player %player% %world%"
+  #   HuskHomes:
+  #     - "[CONSOLE] huskhomes:rtp %player% %world%"
+  #   EssentialsX (console cannot target another player with /tpr; requires
+  #   essentials.tpr permission on the player):
+  #     - "[PLAYER] essentials:tpr"
+  #   Disable:
+  #     commands: []
+  commands:
+    - "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
 
-# The amount of ticks to wait after the RTP teleport finishes before unhiding the player.
-# 20 ticks = 1 second.
-delay-after-teleport-ticks: 20
+# ------------------------------------------------------------------------------
+# Respawn and Post-Teleport Commands
+# ------------------------------------------------------------------------------
+respawn:
+  # Ordered commands executed after a successful RTP.
+  # Prefix each entry with [CONSOLE] or [PLAYER] (defaults to [CONSOLE]).
+  # Placeholders: %player%, %world%, %x%, %y%, %z%, %yaw%, %pitch%
+  # Set to [] to disable all respawn and post-teleport commands.
+  #
+  # Verified Configuration Presets:
+  #   Vanilla /spawnpoint (default):
+  #     - "[CONSOLE] spawnpoint %player% %x% %y% %z%"
+  #   CMI sethome:
+  #     - "[CONSOLE] cmi sethome firstspawn %player% -p -l:%world%;%x%;%y%;%z% -overwrite"
+  #   HuskHomes (requires huskhomes.command.sethome on the player):
+  #     - "[PLAYER] huskhomes:sethome firstspawn"
+  #   EssentialsX (requires essentials.sethome on the player):
+  #     - "[PLAYER] essentials:sethome firstspawn"
+  #   Disable:
+  #     commands: []
+  commands:
+    - "[CONSOLE] spawnpoint %player% %x% %y% %z%"
+
+# ------------------------------------------------------------------------------
+# Player Protection
+# ------------------------------------------------------------------------------
+protection:
+  # Hide the player from other online players during teleportation and grace.
+  hide-player: true
+
+  # Cancel all incoming damage during teleportation and grace.
+  prevent-damage: true
+
+  # Cancel hostile mob targeting during teleportation and grace.
+  prevent-mob-target: true
+
+  # Apply temporary blindness while waiting for teleportation.
+  apply-blindness: false
+
+  # Blindness effect duration in ticks when apply-blindness is true.
+  blindness-duration-ticks: 60
+
+  # Ticks after teleport completion before protections and hiding are removed.
+  grace-period-ticks: 40
+
+# ------------------------------------------------------------------------------
+# Player Feedback
+# ------------------------------------------------------------------------------
+# Visual and audio feedback delivered to the player after teleportation.
+# Text templates are configured under the messages section below.
+feedback:
+  chat-enabled: false
+
+  title-enabled: false
+  title-fade-in-ticks: 10
+  title-stay-ticks: 40
+  title-fade-out-ticks: 10
+
+  actionbar-enabled: false
+
+  sound-enabled: true
+  # Bukkit Sound enum name or namespaced key (for example ENTITY_ENDERMAN_TELEPORT).
+  sound-name: "ENTITY_ENDERMAN_TELEPORT"
+  sound-volume: 1.0
+  sound-pitch: 1.0
+
+# ------------------------------------------------------------------------------
+# Advanced Settings
+# ------------------------------------------------------------------------------
+advanced:
+  # When true, players who already joined the server before this plugin was
+  # installed (Player#hasPlayedBefore() returns true) skip first-join RTP.
+  skip-existing-players: false
+
+  # Ticks to wait after join or world change before starting RTP.
+  # Allows login plugins and client chunk state to settle.
+  initial-delay-ticks: 10
+
+  # Maximum seconds allowed for an active RTP sequence before canceling and
+  # restoring player visibility and protections.
+  timeout-seconds: 15
+
+  # Minimum block distance required to treat a teleport event as the RTP
+  # destination. Prevents minor spawn adjustments from completing the sequence
+  # prematurely.
+  min-teleport-distance-blocks: 10
+
+  # TeleportCause enum values accepted as completion triggers.
+  allowed-teleport-causes:
+    - "COMMAND"
+    - "PLUGIN"
+    - "UNKNOWN"
+
+  # Local SQLite database file inside plugins/FirstJoinRTP/.
+  database-file: "data.db"
+
+  # When true, writes additional diagnostic details to the server console.
+  debug: false
+
+# ------------------------------------------------------------------------------
+# Messages
+# ------------------------------------------------------------------------------
+# All chat and console messages are configurable here.
+# Color codes use standard ampersand notation (for example &a, &c, &e, &7).
+# Placeholders vary by message: %player%, %world%, %x%, %y%, %z%, %yaw%,
+# %pitch%, %version%, %reason%, %label%.
+messages:
+  prefix: "&8[&6FirstJoinRTP&8] &r"
+
+  player:
+    teleport-success: "&aTeleported to %x%, %y%, %z% in %world%."
+    teleport-failed: "&cUnable to find a safe random teleport location. Please contact an administrator."
+    title: "&aWelcome"
+    subtitle: "&7Spawned at %x%, %y%, %z%"
+    actionbar: "&aSafe location reached: %x%, %y%, %z%"
+
+  command:
+    no-permission: "&cYou do not have permission to execute this command."
+    usage: "&eUsage: /%label% <reload|status|reset|trigger|version>"
+    player-not-found: "&cPlayer %player% was not found."
+    player-must-be-online: "&cPlayer %player% must be online to execute this action."
+    world-not-found: "&cWorld %world% is not loaded."
+    reloaded: "&aConfiguration reloaded successfully."
+    status-header: "&eFirstJoinRTP status for %player%:"
+    status-completed: "&7  %world%: &aCOMPLETED"
+    status-pending: "&7  %world%: &eNOT COMPLETED"
+    reset-all: "&aReset FirstJoinRTP state for %player% across all worlds."
+    reset-world: "&aReset FirstJoinRTP state for %player% in world %world%."
+    trigger-started: "&aTriggered first-join RTP for %player% in world %world%."
+    trigger-already-active: "&cPlayer %player% already has an active RTP sequence."
+    version-info: "&eFirstJoinRTP v%version%"
+
+  console:
+    config-upgraded: "Detected incompatible config.yml schema. Backed up previous configuration to config.yml.bak and generated a fresh config.yml."
+    rtp-started: "Initiating first-join RTP for %player% in world %world%."
+    rtp-completed: "Completed first-join RTP for %player% at %x%, %y%, %z% in world %world%."
+    rtp-failed: "First-join RTP failed for %player% in world %world%: %reason%"
+    rtp-timeout: "First-join RTP timed out for %player% in world %world%. Restoring protections."
+    grace-ended: "Protection grace period ended for %player%."
+    reloaded: "Configuration reloaded by %player%."
