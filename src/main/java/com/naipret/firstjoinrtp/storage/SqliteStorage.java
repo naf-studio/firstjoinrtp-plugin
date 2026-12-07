@@ -10,15 +10,13 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
-import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Player;
 
 /**
  * {@link PlayerStateStorage} implementation backed by a local SQLite database file.
- * Supports offline player lookups and automatically recognizes legacy v1.7 PDC flags.
  */
 public class SqliteStorage implements PlayerStateStorage {
 
@@ -45,7 +43,6 @@ public class SqliteStorage implements PlayerStateStorage {
             "DELETE FROM player_rtp_state WHERE player_uuid = ?";
 
     private final File databaseFile;
-    private final NamespacedKey legacyKey;
     private final Logger logger;
     private final Object lock = new Object();
     private Connection connection;
@@ -54,12 +51,10 @@ public class SqliteStorage implements PlayerStateStorage {
      * Creates a SQLite storage instance targeting the specified database file.
      *
      * @param databaseFile SQLite database file path.
-     * @param legacyKey Legacy v1.7 {@code rtp_completed} namespaced key.
      * @param logger Logger instance.
      */
-    public SqliteStorage(File databaseFile, NamespacedKey legacyKey, Logger logger) {
+    public SqliteStorage(File databaseFile, Logger logger) {
         this.databaseFile = databaseFile;
-        this.legacyKey = legacyKey;
         this.logger = logger;
     }
 
@@ -100,26 +95,6 @@ public class SqliteStorage implements PlayerStateStorage {
     }
 
     @Override
-    public boolean supportsOfflineLookup() {
-        return true;
-    }
-
-    @Override
-    public boolean hasCompleted(Player player, String worldName) {
-        if (player == null || worldName == null || worldName.isBlank()) {
-            return false;
-        }
-        if (hasCompleted(player.getUniqueId(), worldName)) {
-            return true;
-        }
-        if (LegacyPdcHelper.hasLegacyFlag(player, legacyKey)) {
-            markCompleted(player.getUniqueId(), worldName);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
     public boolean hasCompleted(UUID playerId, String worldName) {
         if (playerId == null || worldName == null || worldName.isBlank()) {
             return false;
@@ -130,7 +105,7 @@ public class SqliteStorage implements PlayerStateStorage {
             }
             try (PreparedStatement stmt = connection.prepareStatement(SELECT_ONE_SQL)) {
                 stmt.setString(1, playerId.toString());
-                stmt.setString(2, LegacyPdcHelper.normalizeWorld(worldName));
+                stmt.setString(2, normalizeWorld(worldName));
                 try (ResultSet rs = stmt.executeQuery()) {
                     return rs.next();
                 }
@@ -139,14 +114,6 @@ public class SqliteStorage implements PlayerStateStorage {
                 return false;
             }
         }
-    }
-
-    @Override
-    public void markCompleted(Player player, String worldName) {
-        if (player == null) {
-            return;
-        }
-        markCompleted(player.getUniqueId(), worldName);
     }
 
     @Override
@@ -160,22 +127,13 @@ public class SqliteStorage implements PlayerStateStorage {
             }
             try (PreparedStatement stmt = connection.prepareStatement(UPSERT_SQL)) {
                 stmt.setString(1, playerId.toString());
-                stmt.setString(2, LegacyPdcHelper.normalizeWorld(worldName));
+                stmt.setString(2, normalizeWorld(worldName));
                 stmt.setLong(3, System.currentTimeMillis());
                 stmt.executeUpdate();
             } catch (SQLException ex) {
                 logger.severe("SQLite write failed in markCompleted: " + ex.getMessage());
             }
         }
-    }
-
-    @Override
-    public void reset(Player player, String worldName) {
-        if (player == null) {
-            return;
-        }
-        LegacyPdcHelper.clearLegacyFlag(player, legacyKey);
-        reset(player.getUniqueId(), worldName);
     }
 
     @Override
@@ -197,7 +155,7 @@ public class SqliteStorage implements PlayerStateStorage {
                 } else {
                     try (PreparedStatement stmt = connection.prepareStatement(DELETE_ONE_SQL)) {
                         stmt.setString(1, playerId.toString());
-                        stmt.setString(2, LegacyPdcHelper.normalizeWorld(worldName));
+                        stmt.setString(2, normalizeWorld(worldName));
                         stmt.executeUpdate();
                     }
                 }
@@ -205,14 +163,6 @@ public class SqliteStorage implements PlayerStateStorage {
                 logger.severe("SQLite delete failed in reset: " + ex.getMessage());
             }
         }
-    }
-
-    @Override
-    public Set<String> getCompletedWorlds(Player player) {
-        if (player == null) {
-            return Collections.emptySet();
-        }
-        return getCompletedWorlds(player.getUniqueId());
     }
 
     @Override
@@ -237,5 +187,9 @@ public class SqliteStorage implements PlayerStateStorage {
             }
             return Collections.unmodifiableSet(worlds);
         }
+    }
+
+    private static String normalizeWorld(String worldName) {
+        return worldName.trim().toLowerCase(Locale.ROOT);
     }
 }

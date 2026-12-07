@@ -10,24 +10,20 @@ import com.naipret.firstjoinrtp.rtp.RtpCoordinator;
 import com.naipret.firstjoinrtp.rtp.RtpStateMachine;
 import com.naipret.firstjoinrtp.scheduler.FoliaTaskScheduler;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
-import com.naipret.firstjoinrtp.storage.LegacyPdcHelper;
-import com.naipret.firstjoinrtp.storage.PdcStorage;
 import com.naipret.firstjoinrtp.storage.PlayerStateStorage;
-import com.naipret.firstjoinrtp.storage.StorageFactory;
+import com.naipret.firstjoinrtp.storage.SqliteStorage;
+import java.io.File;
 import java.io.IOException;
-import org.bukkit.NamespacedKey;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * Main plugin entry point for FirstJoinRTP v2.
- * Wires configuration, Folia-compatible scheduling, pluggable storage, RTP coordination,
+ * Main plugin entry point for FirstJoinRTP.
+ * Wires configuration, Folia-compatible scheduling, SQLite storage, RTP coordination,
  * post-RTP actions, administrative commands, and bStats telemetry.
  */
 public class FirstJoinRTP extends JavaPlugin {
 
-    private NamespacedKey legacyCompletedKey;
-    private NamespacedKey completedWorldsKey;
     private ConfigManager configManager;
     private TaskScheduler taskScheduler;
     private PlayerStateStorage storage;
@@ -37,14 +33,15 @@ public class FirstJoinRTP extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        this.legacyCompletedKey = new NamespacedKey(this, LegacyPdcHelper.LEGACY_COMPLETED_KEY);
-        this.completedWorldsKey = new NamespacedKey(this, LegacyPdcHelper.COMPLETED_WORLDS_KEY);
-
         this.configManager = new ConfigManager(this);
         PluginConfig config = configManager.load();
 
         this.taskScheduler = new FoliaTaskScheduler(this);
-        initializeStorage(config.storage());
+        if (!initializeStorage(config.storage())) {
+            getLogger().severe("Disabling FirstJoinRTP because SQLite storage could not be initialized.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
 
         RtpStateMachine stateMachine = new RtpStateMachine();
         ProtectionManager protectionManager = new ProtectionManager(this, taskScheduler);
@@ -66,7 +63,6 @@ public class FirstJoinRTP extends JavaPlugin {
                 configManager::getConfig,
                 () -> this.storage,
                 rtpCoordinator,
-                taskScheduler,
                 this::reloadPlugin,
                 getLogger());
 
@@ -76,11 +72,10 @@ public class FirstJoinRTP extends JavaPlugin {
             rootCommand.setTabCompleter(commandHandler);
         }
 
-        this.metricsManager = new MetricsManager(this, configManager::getConfig);
+        this.metricsManager = new MetricsManager(this);
         metricsManager.start();
 
-        getLogger().info("FirstJoinRTP v" + getDescription().getVersion()
-                + " enabled (storage=" + config.storage().type() + ").");
+        getLogger().info("FirstJoinRTP v" + getDescription().getVersion() + " enabled.");
     }
 
     @Override
@@ -103,7 +98,7 @@ public class FirstJoinRTP extends JavaPlugin {
     }
 
     /**
-     * Reloads configuration from disk and reinitializes storage if backend settings changed.
+     * Reloads configuration from disk and reinitializes SQLite storage if the database file changed.
      */
     public void reloadPlugin() {
         if (configManager == null) {
@@ -115,30 +110,21 @@ public class FirstJoinRTP extends JavaPlugin {
         }
     }
 
-    /**
-     * Returns the legacy v1.7 {@code rtp_completed} namespaced key.
-     *
-     * @return Legacy namespaced key.
-     */
-    public NamespacedKey getRtpCompletedKey() {
-        return legacyCompletedKey;
-    }
-
-    private void initializeStorage(PluginConfig.StorageConfig storageConfig) {
+    private boolean initializeStorage(PluginConfig.StorageConfig storageConfig) {
+        File dbFile = new File(getDataFolder(), storageConfig.sqliteFile());
+        PlayerStateStorage candidate = new SqliteStorage(dbFile, getLogger());
+        try {
+            candidate.initialize();
+        } catch (IOException ex) {
+            getLogger().severe("Failed to initialize SQLite storage at "
+                    + dbFile.getAbsolutePath() + ": " + ex.getMessage());
+            return false;
+        }
         if (this.storage != null) {
             this.storage.shutdown();
         }
-        PlayerStateStorage candidate = StorageFactory.create(
-                storageConfig, getDataFolder(), legacyCompletedKey, completedWorldsKey, getLogger());
-        try {
-            candidate.initialize();
-            this.storage = candidate;
-            this.activeStorageConfig = storageConfig;
-        } catch (IOException ex) {
-            getLogger().severe("Failed to initialize " + storageConfig.type()
-                    + " storage: " + ex.getMessage() + ". Falling back to PDC storage.");
-            this.storage = new PdcStorage(legacyCompletedKey, completedWorldsKey);
-            this.activeStorageConfig = storageConfig;
-        }
+        this.storage = candidate;
+        this.activeStorageConfig = storageConfig;
+        return true;
     }
 }

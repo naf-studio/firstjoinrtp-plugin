@@ -148,13 +148,11 @@ public class ConfigManager {
         PluginConfig.GeneralConfig general = new PluginConfig.GeneralConfig(
                 Collections.unmodifiableList(targetWorlds), skipExisting, debug);
 
-        StorageType storageType = parseEnum(
-                yaml.getString("storage.type", "PDC"), StorageType.class, StorageType.PDC, "storage.type");
         String sqliteFile = yaml.getString("storage.sqlite.file", "data.db");
         if (sqliteFile == null || sqliteFile.isBlank()) {
             sqliteFile = "data.db";
         }
-        PluginConfig.StorageConfig storage = new PluginConfig.StorageConfig(storageType, sqliteFile.trim());
+        PluginConfig.StorageConfig storage = new PluginConfig.StorageConfig(sqliteFile.trim());
 
         long initialDelayTicks = Math.max(0L, yaml.getLong("rtp.initial-delay-ticks", 10L));
         long timeoutSeconds = Math.max(1L, yaml.getLong("rtp.timeout-seconds", 15L));
@@ -231,8 +229,6 @@ public class ConfigManager {
                         "&cPlayer %player% must be online to execute this action."),
                 yaml.getString("messages.command.world-not-found",
                         "&cWorld %world% is not loaded."),
-                yaml.getString("messages.command.offline-lookup-unsupported",
-                        "&cOffline player operations require storage.type set to SQLITE."),
                 yaml.getString("messages.command.reloaded",
                         "&aConfiguration reloaded successfully."),
                 yaml.getString("messages.command.status-header",
@@ -250,7 +246,7 @@ public class ConfigManager {
                 yaml.getString("messages.command.trigger-already-active",
                         "&cPlayer %player% already has an active RTP sequence."),
                 yaml.getString("messages.command.version-info",
-                        "&eFirstJoinRTP v%version% &7| Storage: &f%storage%"));
+                        "&eFirstJoinRTP v%version%"));
 
         PluginConfig.ConsoleMessages consoleMessages = new PluginConfig.ConsoleMessages(
                 yaml.getString("messages.console.config-migrated-v1",
@@ -270,18 +266,6 @@ public class ConfigManager {
                         "Configuration reloaded by %player%."));
 
         return new PluginConfig.MessagesConfig(prefix, playerMessages, commandMessages, consoleMessages);
-    }
-
-    private <E extends Enum<E>> E parseEnum(String raw, Class<E> enumType, E fallback, String key) {
-        if (raw == null || raw.isBlank()) {
-            return fallback;
-        }
-        try {
-            return Enum.valueOf(enumType, raw.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            logger.warning("Invalid value '" + raw + "' for " + key + "; defaulting to " + fallback.name() + ".");
-            return fallback;
-        }
     }
 
     private Set<PlayerTeleportEvent.TeleportCause> parseTeleportCauses(FileConfiguration yaml) {

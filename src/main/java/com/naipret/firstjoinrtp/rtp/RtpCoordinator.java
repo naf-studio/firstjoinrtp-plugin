@@ -86,7 +86,7 @@ public class RtpCoordinator {
             logDebug(config, "Skipping " + player.getName() + ": existing player and skip-existing-players is true.");
             return;
         }
-        if (storageSupplier.get().hasCompleted(player, world.getName())) {
+        if (storageSupplier.get().hasCompleted(player.getUniqueId(), world.getName())) {
             logDebug(config, "Skipping " + player.getName() + ": already completed in '" + world.getName() + "'.");
             return;
         }
@@ -270,7 +270,7 @@ public class RtpCoordinator {
         sessionOpt.ifPresent(PlayerRtpSession::cancelTasks);
 
         PluginConfig config = configSupplier.get();
-        persistCompletion(player, targetWorldName);
+        storageSupplier.get().markCompleted(uuid, targetWorldName);
         actionPipeline.execute(player, destination, config);
 
         logger.info(PlaceholderResolver.resolveLocation(
@@ -318,19 +318,6 @@ public class RtpCoordinator {
             sendFailureMessage(player, config);
         } else {
             protectionManager.clearTracking(uuid);
-        }
-    }
-
-    private void persistCompletion(Player player, String targetWorldName) {
-        PlayerStateStorage storage = storageSupplier.get();
-        if (storage.supportsOfflineLookup()) {
-            storage.markCompleted(player.getUniqueId(), targetWorldName);
-        } else {
-            scheduler.runAtEntity(player, () -> {
-                if (player.isOnline()) {
-                    storage.markCompleted(player, targetWorldName);
-                }
-            });
         }
     }
 

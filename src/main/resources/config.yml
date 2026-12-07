@@ -33,21 +33,8 @@ general:
 # Storage Settings
 # ------------------------------------------------------------------------------
 storage:
-  # Backend used to persist per-world player completion state.
-  # Valid values:
-  #   PDC    - Stores completion inside each player's PersistentDataContainer.
-  #            Zero external files required. Offline player lookups are not
-  #            supported.
-  #   SQLITE - Stores completion in a local SQLite database file using the
-  #            server-bundled sqlite-jdbc driver. Supports offline player
-  #            status and reset commands without an external SQL server.
-  #
-  # Both backends automatically recognize the legacy v1.7 PDC flag
-  # (rtp_completed) so existing players are not teleported again after upgrading.
-  type: "PDC"
-
   sqlite:
-    # File name inside plugins/FirstJoinRTP/ used when storage.type is SQLITE.
+    # Local SQLite database file inside plugins/FirstJoinRTP/.
     file: "data.db"
 
 # ------------------------------------------------------------------------------
@@ -155,7 +142,7 @@ post-rtp:
 # All chat and console messages are configurable here.
 # Color codes use standard ampersand notation (for example &a, &c, &e, &7).
 # Placeholders vary by message: %player%, %world%, %x%, %y%, %z%, %yaw%,
-# %pitch%, %version%, %storage%, %worlds%, %reason%, %label%.
+# %pitch%, %version%, %worlds%, %reason%, %label%.
 messages:
   prefix: "&8[&6FirstJoinRTP&8] &r"
 
@@ -172,7 +159,6 @@ messages:
     player-not-found: "&cPlayer %player% was not found."
     player-must-be-online: "&cPlayer %player% must be online to execute this action."
     world-not-found: "&cWorld %world% is not loaded."
-    offline-lookup-unsupported: "&cOffline player operations require storage.type set to SQLITE."
     reloaded: "&aConfiguration reloaded successfully."
     status-header: "&eFirstJoinRTP status for %player%:"
     status-completed: "&7  %world%: &aCOMPLETED"
@@ -181,7 +167,7 @@ messages:
     reset-world: "&aReset FirstJoinRTP state for %player% in world %world%."
     trigger-started: "&aTriggered first-join RTP for %player% in world %world%."
     trigger-already-active: "&cPlayer %player% already has an active RTP sequence."
-    version-info: "&eFirstJoinRTP v%version% &7| Storage: &f%storage%"
+    version-info: "&eFirstJoinRTP v%version%"
 
   console:
     config-migrated-v1: "Detected v1.x config.yml. Backed up legacy configuration to config.yml.v1.bak and generated v2.0.0 config.yml."

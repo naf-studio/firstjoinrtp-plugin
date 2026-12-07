@@ -56,12 +56,11 @@ public record PluginConfig(
     }
 
     /**
-     * Storage backend configuration.
+     * SQLite storage configuration.
      *
-     * @param type Active storage backend type.
      * @param sqliteFile Database file name under the plugin data folder.
      */
-    public record StorageConfig(StorageType type, String sqliteFile) {
+    public record StorageConfig(String sqliteFile) {
     }
 
     /**
@@ -189,7 +188,6 @@ public record PluginConfig(
      * @param playerNotFound Unknown player response.
      * @param playerMustBeOnline Offline target response for online-only actions.
      * @param worldNotFound Unloaded world response.
-     * @param offlineLookupUnsupported Offline operation response on PDC backend.
      * @param reloaded Successful reload response.
      * @param statusHeader Header line for status output.
      * @param statusCompleted Line for a completed world.
@@ -206,7 +204,6 @@ public record PluginConfig(
             String playerNotFound,
             String playerMustBeOnline,
             String worldNotFound,
-            String offlineLookupUnsupported,
             String reloaded,
             String statusHeader,
             String statusCompleted,

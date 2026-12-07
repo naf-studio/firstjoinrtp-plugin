@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -16,7 +15,6 @@ import static org.mockito.Mockito.when;
 
 import com.naipret.firstjoinrtp.action.PostRtpActionPipeline;
 import com.naipret.firstjoinrtp.config.PluginConfig;
-import com.naipret.firstjoinrtp.config.StorageType;
 import com.naipret.firstjoinrtp.scheduler.ScheduledTaskHandle;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import com.naipret.firstjoinrtp.storage.PlayerStateStorage;
@@ -33,8 +31,8 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit tests for {@link RtpCoordinator} lifecycle guards, command-mode filtering,
- * Folia-safe PDC persistence, and timeout cleanup.
+ * Unit tests for {@link RtpCoordinator} lifecycle guards, teleport filtering,
+ * completion persistence, and timeout cleanup.
  */
 class RtpCoordinatorTest {
 
@@ -68,7 +66,7 @@ class RtpCoordinatorTest {
         assertTrue(stateMachine.getState(existingPlayer.getUniqueId()).isEmpty());
 
         Player completedPlayer = mockPlayer("Done", false, false);
-        when(storage.hasCompleted(completedPlayer, "world")).thenReturn(true);
+        when(storage.hasCompleted(completedPlayer.getUniqueId(), "world")).thenReturn(true);
         coordinator.handlePlayerEnterWorld(completedPlayer, world, true);
         assertTrue(stateMachine.getState(completedPlayer.getUniqueId()).isEmpty());
 
@@ -76,18 +74,13 @@ class RtpCoordinatorTest {
     }
 
     @Test
-    void filtersCommandModeTeleportsPreventsDuplicatesAndPersistsPdcOnEntityThread() {
+    void filtersTeleportsPreventsDuplicatesAndPersistsCompletion() {
         PluginConfig config = buildConfig(false, 0L, 40L, false);
         PlayerStateStorage storage = mock(PlayerStateStorage.class);
-        when(storage.supportsOfflineLookup()).thenReturn(false);
 
         TaskScheduler scheduler = mock(TaskScheduler.class);
         when(scheduler.runGlobalLater(any(), anyLong())).thenReturn(mock(ScheduledTaskHandle.class));
         when(scheduler.runAtEntityLater(any(), any(), anyLong())).thenReturn(mock(ScheduledTaskHandle.class));
-        doAnswer(inv -> {
-            ((Runnable) inv.getArgument(1)).run();
-            return null;
-        }).when(scheduler).runAtEntity(any(), any());
 
         RtpStateMachine stateMachine = new RtpStateMachine();
         ProtectionManager protection = mock(ProtectionManager.class);
@@ -142,8 +135,7 @@ class RtpCoordinatorTest {
                 player, destination, new Location(world, 900.0, 70.0, 900.0),
                 PlayerTeleportEvent.TeleportCause.PLUGIN));
 
-        verify(scheduler, times(1)).runAtEntity(eq(player), any());
-        verify(storage, times(1)).markCompleted(player, "world");
+        verify(storage, times(1)).markCompleted(player.getUniqueId(), "world");
         verify(pipeline, times(1)).execute(player, destination, config);
     }
 
@@ -207,7 +199,7 @@ class RtpCoordinatorTest {
         return new PluginConfig(
                 "2.0.0",
                 new PluginConfig.GeneralConfig(List.of("world"), skipExisting, debug),
-                new PluginConfig.StorageConfig(StorageType.PDC, "data.db"),
+                new PluginConfig.StorageConfig("data.db"),
                 new PluginConfig.RtpConfig(
                         initialDelay,
                         15L,
@@ -226,7 +218,7 @@ class RtpCoordinatorTest {
                         "[FirstJoinRTP] ",
                         new PluginConfig.PlayerMessages("Success", "Failed", "Title", "Subtitle", "Bar"),
                         new PluginConfig.CommandMessages(
-                                "no-perm", "usage", "not-found", "online", "world", "offline",
+                                "no-perm", "usage", "not-found", "online", "world",
                                 "reloaded", "header", "done", "pending", "reset-all", "reset-one",
                                 "trig", "active", "ver"),
                         new PluginConfig.ConsoleMessages(

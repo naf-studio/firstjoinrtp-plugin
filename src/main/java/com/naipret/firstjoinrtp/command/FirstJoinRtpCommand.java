@@ -3,7 +3,6 @@ package com.naipret.firstjoinrtp.command;
 import com.naipret.firstjoinrtp.action.PlaceholderResolver;
 import com.naipret.firstjoinrtp.config.PluginConfig;
 import com.naipret.firstjoinrtp.rtp.RtpCoordinator;
-import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import com.naipret.firstjoinrtp.storage.PlayerStateStorage;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,7 +36,6 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
     private final Supplier<PluginConfig> configSupplier;
     private final Supplier<PlayerStateStorage> storageSupplier;
     private final RtpCoordinator coordinator;
-    private final TaskScheduler scheduler;
     private final Runnable reloadAction;
     private final Logger logger;
 
@@ -48,7 +46,6 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
      * @param configSupplier Active configuration supplier.
      * @param storageSupplier Active storage supplier.
      * @param coordinator RTP coordinator.
-     * @param scheduler Platform task scheduler.
      * @param reloadAction Callback executed on {@code /firstjoinrtp reload}.
      * @param logger Plugin logger.
      */
@@ -57,14 +54,12 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
             Supplier<PluginConfig> configSupplier,
             Supplier<PlayerStateStorage> storageSupplier,
             RtpCoordinator coordinator,
-            TaskScheduler scheduler,
             Runnable reloadAction,
             Logger logger) {
         this.pluginVersion = pluginVersion;
         this.configSupplier = configSupplier;
         this.storageSupplier = storageSupplier;
         this.coordinator = coordinator;
-        this.scheduler = scheduler;
         this.reloadAction = reloadAction;
         this.logger = logger;
     }
@@ -163,48 +158,27 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
                 : config.general().targetWorlds();
 
         PlayerStateStorage storage = storageSupplier.get();
+        UUID targetUuid;
+        String displayName;
         Player online = Bukkit.getPlayerExact(targetName);
         if (online != null) {
-            Runnable statusTask = () -> {
-                if (!online.isOnline()) {
-                    return;
-                }
-                sendMessage(sender, config, config.messages().command().statusHeader(),
-                        Map.of("%player%", online.getName()));
-                for (String worldName : worldsToCheck) {
-                    boolean completed = storage.hasCompleted(online, worldName);
-                    String template = completed
-                            ? config.messages().command().statusCompleted()
-                            : config.messages().command().statusPending();
-                    sendRaw(sender, PlaceholderResolver.resolve(template, Map.of("%world%", worldName)));
-                }
-            };
-            if (storage.supportsOfflineLookup()) {
-                statusTask.run();
-            } else {
-                scheduler.runAtEntity(online, statusTask);
+            targetUuid = online.getUniqueId();
+            displayName = online.getName();
+        } else {
+            OfflinePlayer offline = resolveKnownOfflinePlayer(targetName);
+            if (offline == null) {
+                sendMessage(sender, config, config.messages().command().playerNotFound(),
+                        Map.of("%player%", targetName));
+                return true;
             }
-            return true;
+            targetUuid = offline.getUniqueId();
+            displayName = offline.getName() != null ? offline.getName() : targetName;
         }
 
-        if (!storage.supportsOfflineLookup()) {
-            sendMessage(sender, config, config.messages().command().offlineLookupUnsupported(), Map.of());
-            return true;
-        }
-
-        OfflinePlayer offline = resolveKnownOfflinePlayer(targetName);
-        if (offline == null) {
-            sendMessage(sender, config, config.messages().command().playerNotFound(),
-                    Map.of("%player%", targetName));
-            return true;
-        }
-
-        UUID uuid = offline.getUniqueId();
-        String displayName = offline.getName() != null ? offline.getName() : targetName;
         sendMessage(sender, config, config.messages().command().statusHeader(),
                 Map.of("%player%", displayName));
         for (String worldName : worldsToCheck) {
-            boolean completed = storage.hasCompleted(uuid, worldName);
+            boolean completed = storage.hasCompleted(targetUuid, worldName);
             String template = completed
                     ? config.messages().command().statusCompleted()
                     : config.messages().command().statusPending();
@@ -226,37 +200,24 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
         String worldArg = args.length >= 3 ? args[2] : null;
         PlayerStateStorage storage = storageSupplier.get();
 
+        UUID targetUuid;
+        String displayName;
         Player online = Bukkit.getPlayerExact(targetName);
         if (online != null) {
-            Runnable resetTask = () -> {
-                if (!online.isOnline()) {
-                    return;
-                }
-                storage.reset(online, worldArg);
-                sendResetConfirmation(sender, config, online.getName(), worldArg);
-            };
-            if (storage.supportsOfflineLookup()) {
-                resetTask.run();
-            } else {
-                scheduler.runAtEntity(online, resetTask);
+            targetUuid = online.getUniqueId();
+            displayName = online.getName();
+        } else {
+            OfflinePlayer offline = resolveKnownOfflinePlayer(targetName);
+            if (offline == null) {
+                sendMessage(sender, config, config.messages().command().playerNotFound(),
+                        Map.of("%player%", targetName));
+                return true;
             }
-            return true;
+            targetUuid = offline.getUniqueId();
+            displayName = offline.getName() != null ? offline.getName() : targetName;
         }
 
-        if (!storage.supportsOfflineLookup()) {
-            sendMessage(sender, config, config.messages().command().offlineLookupUnsupported(), Map.of());
-            return true;
-        }
-
-        OfflinePlayer offline = resolveKnownOfflinePlayer(targetName);
-        if (offline == null) {
-            sendMessage(sender, config, config.messages().command().playerNotFound(),
-                    Map.of("%player%", targetName));
-            return true;
-        }
-
-        storage.reset(offline.getUniqueId(), worldArg);
-        String displayName = offline.getName() != null ? offline.getName() : targetName;
+        storage.reset(targetUuid, worldArg);
         sendResetConfirmation(sender, config, displayName, worldArg);
         return true;
     }
@@ -307,8 +268,7 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         sendMessage(sender, config, config.messages().command().versionInfo(), Map.of(
-                "%version%", pluginVersion,
-                "%storage%", config.storage().type().name()));
+                "%version%", pluginVersion));
         return true;
     }
 

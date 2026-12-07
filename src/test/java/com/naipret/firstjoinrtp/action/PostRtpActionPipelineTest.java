@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.naipret.firstjoinrtp.config.PluginConfig;
-import com.naipret.firstjoinrtp.config.StorageType;
 import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import java.util.ArrayList;
 import java.util.List;
@@ -130,7 +129,7 @@ class PostRtpActionPipelineTest {
         return new PluginConfig(
                 "2.0.0",
                 new PluginConfig.GeneralConfig(List.of("world"), false, false),
-                new PluginConfig.StorageConfig(StorageType.PDC, "data.db"),
+                new PluginConfig.StorageConfig("data.db"),
                 new PluginConfig.RtpConfig(
                         10L,
                         15L,
@@ -148,7 +147,7 @@ class PostRtpActionPipelineTest {
                         new PluginConfig.PlayerMessages(
                                 "Teleported %x% %y% %z%", "Failed", "Welcome", "%world%", "Bar"),
                         new PluginConfig.CommandMessages(
-                                "no-perm", "usage", "not-found", "online", "world", "offline", "reloaded",
+                                "no-perm", "usage", "not-found", "online", "world", "reloaded",
                                 "header", "done", "pending", "reset-all", "reset-one", "trig", "active", "ver"),
                         new PluginConfig.ConsoleMessages("mig", "start", "done", "fail", "timeout", "grace", "rel")));
     }

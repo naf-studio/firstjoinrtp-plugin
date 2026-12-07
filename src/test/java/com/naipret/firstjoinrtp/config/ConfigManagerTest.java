@@ -35,7 +35,6 @@ class ConfigManagerTest {
         assertEquals("2.0.0", config.configVersion());
         assertEquals(List.of("world"), config.general().targetWorlds());
         assertFalse(config.general().skipExistingPlayers());
-        assertEquals(StorageType.PDC, config.storage().type());
         assertEquals("data.db", config.storage().sqliteFile());
         assertEquals(10L, config.rtp().initialDelayTicks());
         assertEquals(15L, config.rtp().timeoutSeconds());
@@ -89,7 +88,6 @@ class ConfigManagerTest {
                   target-worlds: []
                   skip-existing-players: true
                 storage:
-                  type: "INVALID_BACKEND"
                   sqlite:
                     file: ""
                 rtp:
@@ -108,7 +106,6 @@ class ConfigManagerTest {
 
         assertEquals(List.of("world"), config.general().targetWorlds());
         assertTrue(config.general().skipExistingPlayers());
-        assertEquals(StorageType.PDC, config.storage().type());
         assertEquals("data.db", config.storage().sqliteFile());
         assertEquals(0L, config.rtp().initialDelayTicks());
         assertEquals(1L, config.rtp().timeoutSeconds());
@@ -122,7 +119,8 @@ class ConfigManagerTest {
                     - "survival"
                     - "resource"
                 storage:
-                  type: "SQLITE"
+                  sqlite:
+                    file: "custom.db"
                 rtp:
                   command:
                     dispatch-command: "[CONSOLE] cmi rt %player% %world%"
@@ -133,7 +131,7 @@ class ConfigManagerTest {
         assertEquals(List.of("survival", "resource"), reloaded.general().targetWorlds());
         assertTrue(reloaded.general().isTargetWorld("SURVIVAL"));
         assertFalse(reloaded.general().isTargetWorld("world_nether"));
-        assertEquals(StorageType.SQLITE, reloaded.storage().type());
+        assertEquals("custom.db", reloaded.storage().sqliteFile());
         assertEquals("[CONSOLE] cmi rt %player% %world%", reloaded.rtp().commandConfig().dispatchCommand());
     }
 

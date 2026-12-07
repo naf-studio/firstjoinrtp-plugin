@@ -8,9 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.naipret.firstjoinrtp.config.PluginConfig;
-import com.naipret.firstjoinrtp.config.StorageType;
 import com.naipret.firstjoinrtp.rtp.RtpCoordinator;
-import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import com.naipret.firstjoinrtp.storage.PlayerStateStorage;
 import java.util.List;
 import java.util.Set;
@@ -36,7 +34,6 @@ class FirstJoinRtpCommandTest {
                 () -> config,
                 () -> storage,
                 coordinator,
-                mock(TaskScheduler.class),
                 () -> reloaded.set(true),
                 Logger.getLogger("FirstJoinRtpCommandTest"));
 
@@ -59,7 +56,6 @@ class FirstJoinRtpCommandTest {
 
         assertTrue(handler.onCommand(admin, cmd, "firstjoinrtp", new String[]{"version"}));
         verify(admin).sendMessage(contains("v2.0.0"));
-        verify(admin).sendMessage(contains("SQLITE"));
     }
 
     @Test
@@ -70,7 +66,6 @@ class FirstJoinRtpCommandTest {
                 () -> config,
                 () -> mock(PlayerStateStorage.class),
                 mock(RtpCoordinator.class),
-                mock(TaskScheduler.class),
                 () -> {
                 },
                 Logger.getLogger("FirstJoinRtpCommandTest-tab"));
@@ -89,7 +84,7 @@ class FirstJoinRtpCommandTest {
         return new PluginConfig(
                 "2.0.0",
                 new PluginConfig.GeneralConfig(List.of("world"), false, false),
-                new PluginConfig.StorageConfig(StorageType.SQLITE, "data.db"),
+                new PluginConfig.StorageConfig("data.db"),
                 new PluginConfig.RtpConfig(
                         10L,
                         15L,
@@ -106,9 +101,9 @@ class FirstJoinRtpCommandTest {
                         "[FirstJoinRTP] ",
                         new PluginConfig.PlayerMessages("ok", "fail", "t", "s", "a"),
                         new PluginConfig.CommandMessages(
-                                "No permission", "Usage: /%label%", "not-found", "online", "world", "offline",
+                                "No permission", "Usage: /%label%", "not-found", "online", "world",
                                 "Reloaded", "header", "done", "pending", "reset-all", "reset-one", "trig", "active",
-                                "FirstJoinRTP v%version% | Storage: %storage%"),
+                                "FirstJoinRTP v%version%"),
                         new PluginConfig.ConsoleMessages("mig", "start", "done", "fail", "timeout", "grace",
                                 "Reloaded by %player%")));
     }
