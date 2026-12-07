@@ -32,6 +32,7 @@
         <sqlite.version>3.54.1.0</sqlite.version>
         <surefire.version>3.6.1</surefire.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <git.build.hook.version>3.5.0</git.build.hook.version>
     </properties>
 
     <repositories>
@@ -227,6 +228,26 @@
                     <failOnError>true</failOnError>
                     <excludeFilterFile>config/spotbugs/exclude.xml</excludeFilterFile>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>com.rudikershaw.gitbuildhook</groupId>
+                <artifactId>git-build-hook-maven-plugin</artifactId>
+                <version>${git.build.hook.version}</version>
+                <configuration>
+                    <installHooks>
+                        <pre-commit>config/git-hooks/pre-commit</pre-commit>
+                        <commit-msg>config/git-hooks/commit-msg</commit-msg>
+                    </installHooks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>install-git-hooks</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>install</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
