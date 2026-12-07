@@ -66,6 +66,7 @@ public class FirstJoinRTP extends JavaPlugin {
                 configManager::getConfig,
                 () -> this.storage,
                 rtpCoordinator,
+                taskScheduler,
                 this::reloadPlugin,
                 getLogger());
 

@@ -78,15 +78,19 @@ public class RtpCoordinator {
 
         PluginConfig config = configSupplier.get();
         if (!config.general().isTargetWorld(world.getName())) {
+            logDebug(config, "Skipping " + player.getName() + ": world '" + world.getName() + "' is not a target.");
             return;
         }
         if (player.hasPermission(BYPASS_PERMISSION)) {
+            logDebug(config, "Skipping " + player.getName() + ": holds " + BYPASS_PERMISSION + ".");
             return;
         }
         if (config.general().skipExistingPlayers() && player.hasPlayedBefore()) {
+            logDebug(config, "Skipping " + player.getName() + ": existing player and skip-existing-players is true.");
             return;
         }
         if (storageSupplier.get().hasCompleted(player, world.getName())) {
+            logDebug(config, "Skipping " + player.getName() + ": already completed in '" + world.getName() + "'.");
             return;
         }
 
@@ -137,10 +141,14 @@ public class RtpCoordinator {
         }
         String expectedWorld = sessionOpt.get().getTargetWorldName();
         if (!toWorld.getName().equalsIgnoreCase(expectedWorld)) {
+            logDebug(config, "Ignoring teleport for " + player.getName() + ": destination world '"
+                    + toWorld.getName() + "' does not match expected '" + expectedWorld + "'.");
             return;
         }
 
         if (!config.rtp().commandConfig().allowedCauses().contains(event.getCause())) {
+            logDebug(config, "Ignoring teleport for " + player.getName() + ": cause " + event.getCause()
+                    + " is not in allowed-causes.");
             return;
         }
 
@@ -150,6 +158,8 @@ public class RtpCoordinator {
         if (fromWorld != null
                 && fromWorld.equals(toWorld)
                 && from.distanceSquared(to) < (double) minDistance * minDistance) {
+            logDebug(config, "Ignoring teleport for " + player.getName()
+                    + ": distance below min-teleport-distance-blocks (" + minDistance + ").");
             return;
         }
 
@@ -243,6 +253,7 @@ public class RtpCoordinator {
                         "%world%", targetWorld.getName()));
                 if (player.isOnline()) {
                     protectionManager.removeProtections(player);
+                    sendFailureMessage(player, config);
                 } else {
                     protectionManager.clearTracking(uuid);
                 }
@@ -269,7 +280,7 @@ public class RtpCoordinator {
         sessionOpt.ifPresent(PlayerRtpSession::cancelTasks);
 
         PluginConfig config = configSupplier.get();
-        storageSupplier.get().markCompleted(player, targetWorldName);
+        persistCompletion(player, targetWorldName);
         actionPipeline.execute(player, destination, config);
 
         logger.info(PlaceholderResolver.resolveLocation(
@@ -314,19 +325,42 @@ public class RtpCoordinator {
 
         if (player.isOnline()) {
             protectionManager.removeProtections(player);
-            scheduler.runAtEntity(player, () -> {
-                if (player.isOnline()) {
-                    String msg = config.messages().prefix() + config.messages().player().teleportFailed();
-                    player.sendMessage(PlaceholderResolver.colorize(msg));
-                }
-            });
+            sendFailureMessage(player, config);
         } else {
             protectionManager.clearTracking(uuid);
         }
     }
 
+    private void persistCompletion(Player player, String targetWorldName) {
+        PlayerStateStorage storage = storageSupplier.get();
+        if (storage.supportsOfflineLookup()) {
+            storage.markCompleted(player.getUniqueId(), targetWorldName);
+        } else {
+            scheduler.runAtEntity(player, () -> {
+                if (player.isOnline()) {
+                    storage.markCompleted(player, targetWorldName);
+                }
+            });
+        }
+    }
+
+    private void sendFailureMessage(Player player, PluginConfig config) {
+        scheduler.runAtEntity(player, () -> {
+            if (player.isOnline()) {
+                String msg = config.messages().prefix() + config.messages().player().teleportFailed();
+                player.sendMessage(PlaceholderResolver.colorize(msg));
+            }
+        });
+    }
+
     private RtpProvider activeProvider(PluginConfig config) {
         return config.rtp().mode() == RtpMode.COMMAND ? commandProvider : nativeProvider;
+    }
+
+    private void logDebug(PluginConfig config, String message) {
+        if (config.general().debug()) {
+            logger.info("[Debug] " + message);
+        }
     }
 
     private void logConsole(String template, Map<String, String> placeholders) {

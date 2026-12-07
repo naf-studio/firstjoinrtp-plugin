@@ -11,6 +11,7 @@ import com.naipret.firstjoinrtp.config.PluginConfig;
 import com.naipret.firstjoinrtp.config.RtpMode;
 import com.naipret.firstjoinrtp.config.StorageType;
 import com.naipret.firstjoinrtp.rtp.RtpCoordinator;
+import com.naipret.firstjoinrtp.scheduler.TaskScheduler;
 import com.naipret.firstjoinrtp.storage.PlayerStateStorage;
 import java.util.List;
 import java.util.Set;
@@ -36,6 +37,7 @@ class FirstJoinRtpCommandTest {
                 () -> config,
                 () -> storage,
                 coordinator,
+                mock(TaskScheduler.class),
                 () -> reloaded.set(true),
                 Logger.getLogger("FirstJoinRtpCommandTest"));
 
@@ -70,6 +72,7 @@ class FirstJoinRtpCommandTest {
                 () -> config,
                 () -> mock(PlayerStateStorage.class),
                 mock(RtpCoordinator.class),
+                mock(TaskScheduler.class),
                 () -> {
                 },
                 Logger.getLogger("FirstJoinRtpCommandTest-tab"));
