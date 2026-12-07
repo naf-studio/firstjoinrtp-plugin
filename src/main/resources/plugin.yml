@@ -2,10 +2,10 @@ name: FirstJoinRTP
 version: "${project.version}"
 main: com.naipret.firstjoinrtp.FirstJoinRTP
 api-version: "1.20"
-description: Lightweight Bukkit/Paper plugin providing safe first-join RTP and spawnpoint setup.
+description: Lightweight plugin providing safe first-join RTP and spawnpoint setup across Spigot, Paper, and Folia.
 author: naipret
 website: https://github.com/naf-studio/firstjoinrtp-plugin
-folia-supported: false
+folia-supported: true
 
 commands:
   firstjoinrtp:
