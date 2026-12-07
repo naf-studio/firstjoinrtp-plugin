@@ -93,4 +93,40 @@ class SafeLocationFinderTest {
         when(world.getBiome(10, 71, 20)).thenReturn(Biome.OCEAN);
         assertNull(SafeLocationFinder.findSafeLocationInLoadedColumn(world, 10, 20, DEFAULT_NATIVE));
     }
+
+    @Test
+    void scansUnderNetherCeilingToFindSafePlatform() {
+        World nether = mock(World.class);
+        when(nether.getMinHeight()).thenReturn(0);
+        when(nether.getMaxHeight()).thenReturn(128);
+        when(nether.getEnvironment()).thenReturn(World.Environment.NETHER);
+
+        Material netherrack = mock(Material.class);
+        when(netherrack.name()).thenReturn("NETHERRACK");
+        when(netherrack.isSolid()).thenReturn(true);
+        when(netherrack.isAir()).thenReturn(false);
+
+        Material air = mock(Material.class);
+        when(air.name()).thenReturn("AIR");
+        when(air.isSolid()).thenReturn(false);
+        when(air.isAir()).thenReturn(true);
+
+        Block solidBlock = mock(Block.class);
+        when(solidBlock.getType()).thenReturn(netherrack);
+        Block airBlock = mock(Block.class);
+        when(airBlock.getType()).thenReturn(air);
+
+        for (int y = 0; y <= 127; y++) {
+            when(nether.getBlockAt(5, y, 5)).thenReturn(solidBlock);
+            when(nether.getBiome(5, y, 5)).thenReturn(Biome.NETHER_WASTES);
+        }
+        when(nether.getBlockAt(5, 65, 5)).thenReturn(airBlock);
+        when(nether.getBlockAt(5, 66, 5)).thenReturn(airBlock);
+
+        Location safe = SafeLocationFinder.findSafeLocationInLoadedColumn(nether, 5, 5, DEFAULT_NATIVE);
+        assertNotNull(safe);
+        assertEquals(5.5, safe.getX());
+        assertEquals(65.0, safe.getY());
+        assertEquals(5.5, safe.getZ());
+    }
 }

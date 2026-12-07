@@ -1,6 +1,7 @@
 package com.naipret.firstjoinrtp.rtp;
 
 import com.naipret.firstjoinrtp.config.PluginConfig;
+import java.util.Locale;
 import java.util.Random;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -160,11 +161,19 @@ public final class SafeLocationFinder {
         Block feet = world.getBlockAt(x, y + 1, z);
         Block head = world.getBlockAt(x, y + 2, z);
         Biome biome = world.getBiome(x, y + 1, z);
+        String biomeName = resolveBiomeName(biome);
 
-        if (!isSafeSpot(ground.getType(), feet.getType(), head.getType(), biome.name(), config)) {
+        if (!isSafeSpot(ground.getType(), feet.getType(), head.getType(), biomeName, config)) {
             return null;
         }
         return new Location(world, x + 0.5, y + 1.0, z + 0.5);
+    }
+
+    private static String resolveBiomeName(Biome biome) {
+        if (biome == null) {
+            return "";
+        }
+        return biome.getKey().getKey().toUpperCase(Locale.ROOT);
     }
 
     private static double clamp(double value, double min, double max) {

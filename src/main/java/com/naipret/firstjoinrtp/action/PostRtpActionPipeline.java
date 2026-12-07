@@ -147,19 +147,29 @@ public class PostRtpActionPipeline {
 
     private void playSoundSafely(Player player, Location location, PluginConfig.FeedbackConfig feedback) {
         String soundName = feedback.soundName().trim();
+        if (soundName.indexOf('.') >= 0 || soundName.indexOf(':') >= 0) {
+            playSoundKey(player, location, soundName.toLowerCase(Locale.ROOT), soundName, feedback);
+            return;
+        }
         try {
             Sound sound = Sound.valueOf(soundName.toUpperCase(Locale.ROOT));
             player.playSound(location, sound, feedback.soundVolume(), feedback.soundPitch());
-        } catch (IllegalArgumentException ex) {
-            try {
-                player.playSound(
-                        location,
-                        soundName.toLowerCase(Locale.ROOT),
-                        feedback.soundVolume(),
-                        feedback.soundPitch());
-            } catch (RuntimeException inner) {
-                logger.warning("Invalid post-RTP sound '" + soundName + "': " + inner.getMessage());
-            }
+        } catch (IllegalArgumentException | LinkageError ex) {
+            String keyFallback = soundName.toLowerCase(Locale.ROOT).replace('_', '.');
+            playSoundKey(player, location, keyFallback, soundName, feedback);
+        }
+    }
+
+    private void playSoundKey(
+            Player player,
+            Location location,
+            String soundKey,
+            String originalName,
+            PluginConfig.FeedbackConfig feedback) {
+        try {
+            player.playSound(location, soundKey, feedback.soundVolume(), feedback.soundPitch());
+        } catch (RuntimeException ex) {
+            logger.warning("Invalid post-RTP sound '" + originalName + "': " + ex.getMessage());
         }
     }
 

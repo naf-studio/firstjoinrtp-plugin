@@ -95,7 +95,39 @@ class PostRtpActionPipelineTest {
         verify(player).playSound(loc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
     }
 
+    @Test
+    void playsNamespacedSoundKeyDirectlyWithoutEnumLookup() {
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        doAnswer(inv -> {
+            ((Runnable) inv.getArgument(1)).run();
+            return null;
+        }).when(scheduler).runAtEntity(any(), any());
+
+        PostRtpActionPipeline pipeline = new PostRtpActionPipeline(
+                scheduler,
+                (player, spec) -> {
+                },
+                Logger.getLogger("PostRtpActionPipelineTest-sound"));
+
+        World world = mock(World.class);
+        when(world.getName()).thenReturn("world");
+        Player player = mock(Player.class);
+        when(player.getName()).thenReturn("Alex");
+        when(player.isOnline()).thenReturn(true);
+        when(player.getWorld()).thenReturn(world);
+        Location loc = new Location(world, 10.5, 70.0, 20.5, 0.0f, 0.0f);
+
+        PluginConfig config = buildConfig(List.of(), "minecraft:entity.enderman.teleport");
+        pipeline.execute(player, loc, config);
+
+        verify(player).playSound(loc, "minecraft:entity.enderman.teleport", 1.0f, 1.0f);
+    }
+
     private PluginConfig buildConfig(List<String> commands) {
+        return buildConfig(commands, "ENTITY_ENDERMAN_TELEPORT");
+    }
+
+    private PluginConfig buildConfig(List<String> commands, String soundName) {
         return new PluginConfig(
                 "2.0.0",
                 new PluginConfig.GeneralConfig(List.of("world"), false, false),
@@ -113,7 +145,7 @@ class PostRtpActionPipelineTest {
                         true,
                         commands,
                         new PluginConfig.FeedbackConfig(
-                                true, true, 5, 20, 5, false, true, "ENTITY_ENDERMAN_TELEPORT", 1.0f, 1.0f)),
+                                true, true, 5, 20, 5, false, true, soundName, 1.0f, 1.0f)),
                 new PluginConfig.MessagesConfig(
                         "[Prefix] ",
                         new PluginConfig.PlayerMessages(
