@@ -85,13 +85,34 @@ public final class SafeLocationFinder {
         if (ground == null || feet == null || head == null) {
             return false;
         }
-        if (!ground.isSolid()) {
+        return isSafeSpot(ground.name(), ground.isSolid(), feet.isAir(), head.isAir(), biomeName, config);
+    }
+
+    /**
+     * Evaluates safety constraints using pre-resolved block properties without requiring a Bukkit registry.
+     *
+     * @param groundName Standing block material name.
+     * @param groundSolid Whether the standing block is solid.
+     * @param feetAir Whether the feet block is air.
+     * @param headAir Whether the head block is air.
+     * @param biomeName Biome enum name at the landing spot.
+     * @param config Native RTP configuration.
+     * @return True if the location is safe.
+     */
+    public static boolean isSafeSpot(
+            String groundName,
+            boolean groundSolid,
+            boolean feetAir,
+            boolean headAir,
+            String biomeName,
+            PluginConfig.NativeRtpConfig config) {
+        if (groundName == null || !groundSolid) {
             return false;
         }
-        if (config.isUnsafeBlock(ground.name())) {
+        if (config.isUnsafeBlock(groundName)) {
             return false;
         }
-        if (!feet.isAir() || !head.isAir()) {
+        if (!feetAir || !headAir) {
             return false;
         }
         return !config.isUnsafeBiome(biomeName);
