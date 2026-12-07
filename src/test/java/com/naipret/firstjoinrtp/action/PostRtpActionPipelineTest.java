@@ -3,8 +3,10 @@ package com.naipret.firstjoinrtp.action;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,7 +59,7 @@ class PostRtpActionPipelineTest {
     }
 
     @Test
-    void executesNativeSpawnpointOrderedCommandsAndFeedback() {
+    void executesOrderedRespawnCommandsAndFeedbackWithoutNativeSpawnpoint() {
         TaskScheduler scheduler = mock(TaskScheduler.class);
         doAnswer(inv -> {
             ((Runnable) inv.getArgument(1)).run();
@@ -78,13 +80,17 @@ class PostRtpActionPipelineTest {
         when(player.getWorld()).thenReturn(world);
         Location loc = new Location(world, 100.5, 65.0, -200.5, 0.0f, 0.0f);
 
-        PluginConfig config = buildConfig(List.of(
-                "[CONSOLE] spawnpoint %player% %x% %y% %z%",
-                "[PLAYER] me arrived in %world%"));
+        PluginConfig config = buildConfig(
+                List.of(
+                        "[CONSOLE] spawnpoint %player% %x% %y% %z%",
+                        "[PLAYER] me arrived in %world%"),
+                true,
+                true,
+                "ENTITY_ENDERMAN_TELEPORT");
 
         pipeline.execute(player, loc, config);
 
-        verify(player).setRespawnLocation(loc, true);
+        verify(player, never()).setRespawnLocation(any(), anyBoolean());
         assertEquals(2, dispatched.size());
         assertEquals(new CommandSpec(CommandSpec.Executor.CONSOLE, "spawnpoint Steve 100 65 -201"), dispatched.get(0));
         assertEquals(new CommandSpec(CommandSpec.Executor.PLAYER, "me arrived in world"), dispatched.get(1));
@@ -94,7 +100,7 @@ class PostRtpActionPipelineTest {
     }
 
     @Test
-    void playsNamespacedSoundKeyDirectlyWithoutEnumLookup() {
+    void playsNamespacedSoundKeyDirectlyWithoutEnumLookupAndSkipsDisabledChat() {
         TaskScheduler scheduler = mock(TaskScheduler.class);
         doAnswer(inv -> {
             ((Runnable) inv.getArgument(1)).run();
@@ -115,33 +121,24 @@ class PostRtpActionPipelineTest {
         when(player.getWorld()).thenReturn(world);
         Location loc = new Location(world, 10.5, 70.0, 20.5, 0.0f, 0.0f);
 
-        PluginConfig config = buildConfig(List.of(), "minecraft:entity.enderman.teleport");
+        PluginConfig config = buildConfig(List.of(), false, false, "minecraft:entity.enderman.teleport");
         pipeline.execute(player, loc, config);
 
+        verify(player, never()).sendMessage(any(String.class));
         verify(player).playSound(loc, "minecraft:entity.enderman.teleport", 1.0f, 1.0f);
     }
 
-    private PluginConfig buildConfig(List<String> commands) {
-        return buildConfig(commands, "ENTITY_ENDERMAN_TELEPORT");
-    }
-
-    private PluginConfig buildConfig(List<String> commands, String soundName) {
+    private PluginConfig buildConfig(
+            List<String> commands, boolean chatEnabled, boolean titleEnabled, String soundName) {
         return new PluginConfig(
                 "2.0.0",
-                new PluginConfig.GeneralConfig(List.of("world"), false, false),
-                new PluginConfig.StorageConfig("data.db"),
-                new PluginConfig.RtpConfig(
-                        10L,
-                        15L,
-                        10,
-                        new PluginConfig.CommandRtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%",
-                                Set.of())),
+                List.of("world"),
+                new PluginConfig.RtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%"),
+                new PluginConfig.RespawnConfig(commands),
                 new PluginConfig.ProtectionConfig(true, true, true, false, 60, 40L),
-                new PluginConfig.PostRtpConfig(
-                        true,
-                        commands,
-                        new PluginConfig.FeedbackConfig(
-                                true, true, 5, 20, 5, false, true, soundName, 1.0f, 1.0f)),
+                new PluginConfig.FeedbackConfig(
+                        chatEnabled, titleEnabled, 5, 20, 5, false, true, soundName, 1.0f, 1.0f),
+                new PluginConfig.AdvancedConfig(false, 10L, 15L, 10, Set.of(), "data.db", false),
                 new PluginConfig.MessagesConfig(
                         "[Prefix] ",
                         new PluginConfig.PlayerMessages(

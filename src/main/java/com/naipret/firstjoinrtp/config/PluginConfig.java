@@ -8,85 +8,56 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * Immutable typed representation of {@code config.yml} for FirstJoinRTP.
  *
  * @param configVersion Schema version string.
- * @param general General plugin settings.
- * @param storage Storage backend settings.
+ * @param worlds Configured target world names.
  * @param rtp Random teleport settings.
+ * @param respawn Respawn and post-teleport command settings.
  * @param protection Player protection settings during RTP.
- * @param postRtp Post-RTP action and feedback settings.
+ * @param feedback Visual and audio feedback settings after teleportation.
+ * @param advanced Advanced timing, detection, storage, and diagnostic settings.
  * @param messages Configurable chat and console message templates.
  */
 public record PluginConfig(
         String configVersion,
-        GeneralConfig general,
-        StorageConfig storage,
+        List<String> worlds,
         RtpConfig rtp,
+        RespawnConfig respawn,
         ProtectionConfig protection,
-        PostRtpConfig postRtp,
+        FeedbackConfig feedback,
+        AdvancedConfig advanced,
         MessagesConfig messages) {
 
     /**
-     * General plugin settings.
+     * Checks whether the specified world name matches any configured target world.
      *
-     * @param targetWorlds Configured target world names.
-     * @param skipExistingPlayers Whether players with prior server join history skip RTP.
-     * @param debug Whether diagnostic logging is enabled.
+     * @param worldName World name to check.
+     * @return True if matched case-insensitively.
      */
-    public record GeneralConfig(
-            List<String> targetWorlds,
-            boolean skipExistingPlayers,
-            boolean debug) {
-
-        /**
-         * Checks whether the specified world name matches any configured target world.
-         *
-         * @param worldName World name to check.
-         * @return True if matched case-insensitively.
-         */
-        public boolean isTargetWorld(String worldName) {
-            if (worldName == null || worldName.isBlank()) {
-                return false;
-            }
-            for (String target : targetWorlds) {
-                if (target.equalsIgnoreCase(worldName)) {
-                    return true;
-                }
-            }
+    public boolean isTargetWorld(String worldName) {
+        if (worldName == null || worldName.isBlank()) {
             return false;
         }
+        for (String target : worlds) {
+            if (target.equalsIgnoreCase(worldName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
-     * SQLite storage configuration.
+     * Random teleport command configuration.
      *
-     * @param sqliteFile Database file name under the plugin data folder.
+     * @param command Command template with optional {@code [CONSOLE]} or {@code [PLAYER]} prefix.
      */
-    public record StorageConfig(String sqliteFile) {
+    public record RtpConfig(String command) {
     }
 
     /**
-     * Random teleport configuration.
+     * Respawn and post-teleport command configuration.
      *
-     * @param initialDelayTicks Ticks to wait before initiating RTP.
-     * @param timeoutSeconds Maximum seconds before cancelling an active RTP sequence.
-     * @param minTeleportDistanceBlocks Minimum travel distance for teleport detection.
-     * @param commandConfig Settings for external command RTP.
+     * @param commands Ordered commands executed after teleportation.
      */
-    public record RtpConfig(
-            long initialDelayTicks,
-            long timeoutSeconds,
-            int minTeleportDistanceBlocks,
-            CommandRtpConfig commandConfig) {
-    }
-
-    /**
-     * Command-based RTP provider settings.
-     *
-     * @param dispatchCommand Command template with optional {@code [CONSOLE]} or {@code [PLAYER]} prefix.
-     * @param allowedCauses Teleport causes accepted as RTP completion.
-     */
-    public record CommandRtpConfig(
-            String dispatchCommand,
-            Set<PlayerTeleportEvent.TeleportCause> allowedCauses) {
+    public record RespawnConfig(List<String> commands) {
     }
 
     /**
@@ -106,19 +77,6 @@ public record PluginConfig(
             boolean applyBlindness,
             int blindnessDurationTicks,
             long gracePeriodTicks) {
-    }
-
-    /**
-     * Post-RTP action pipeline settings.
-     *
-     * @param setNativeSpawnpoint Whether to set the player's native respawn location.
-     * @param commands Ordered commands to execute after teleportation.
-     * @param feedback Visual and audio feedback settings.
-     */
-    public record PostRtpConfig(
-            boolean setNativeSpawnpoint,
-            List<String> commands,
-            FeedbackConfig feedback) {
     }
 
     /**
@@ -146,6 +104,27 @@ public record PluginConfig(
             String soundName,
             float soundVolume,
             float soundPitch) {
+    }
+
+    /**
+     * Advanced timing, teleport detection, storage, and diagnostic settings.
+     *
+     * @param skipExistingPlayers Whether players with prior server join history skip RTP.
+     * @param initialDelayTicks Ticks to wait before initiating RTP.
+     * @param timeoutSeconds Maximum seconds before cancelling an active RTP sequence.
+     * @param minTeleportDistanceBlocks Minimum travel distance for teleport detection.
+     * @param allowedTeleportCauses Teleport causes accepted as RTP completion.
+     * @param databaseFile Local SQLite database file name inside the plugin data folder.
+     * @param debug Whether diagnostic logging is enabled.
+     */
+    public record AdvancedConfig(
+            boolean skipExistingPlayers,
+            long initialDelayTicks,
+            long timeoutSeconds,
+            int minTeleportDistanceBlocks,
+            Set<PlayerTeleportEvent.TeleportCause> allowedTeleportCauses,
+            String databaseFile,
+            boolean debug) {
     }
 
     /**

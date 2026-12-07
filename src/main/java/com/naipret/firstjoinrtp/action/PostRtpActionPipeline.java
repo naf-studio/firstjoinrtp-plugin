@@ -13,7 +13,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 /**
- * Executes ordered post-RTP actions including native spawnpoint assignment, commands, and player feedback.
+ * Executes ordered post-RTP actions including respawn commands and player feedback.
  */
 public class PostRtpActionPipeline {
 
@@ -62,17 +62,7 @@ public class PostRtpActionPipeline {
         }
         World locWorld = location.getWorld();
         String fallbackWorld = locWorld != null ? locWorld.getName() : player.getWorld().getName();
-        PluginConfig.PostRtpConfig postRtp = config.postRtp();
-
-        if (postRtp.setNativeSpawnpoint()) {
-            scheduler.runAtEntity(player, () -> {
-                if (player.isOnline()) {
-                    player.setRespawnLocation(location, true);
-                }
-            });
-        }
-
-        for (String rawCommand : postRtp.commands()) {
+        for (String rawCommand : config.respawn().commands()) {
             String resolved = PlaceholderResolver.resolveLocation(
                     rawCommand, player.getName(), location, fallbackWorld);
             CommandSpec spec = CommandSpec.parse(resolved);
@@ -87,7 +77,7 @@ public class PostRtpActionPipeline {
     @SuppressWarnings("deprecation")
     private void sendFeedback(
             Player player, Location location, String fallbackWorld, PluginConfig config) {
-        PluginConfig.FeedbackConfig feedback = config.postRtp().feedback();
+        PluginConfig.FeedbackConfig feedback = config.feedback();
         PluginConfig.MessagesConfig messages = config.messages();
 
         if (!feedback.chatEnabled()

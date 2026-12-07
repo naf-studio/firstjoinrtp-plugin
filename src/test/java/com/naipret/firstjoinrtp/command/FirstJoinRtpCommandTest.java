@@ -83,20 +83,13 @@ class FirstJoinRtpCommandTest {
     private PluginConfig sampleConfig() {
         return new PluginConfig(
                 "2.0.0",
-                new PluginConfig.GeneralConfig(List.of("world"), false, false),
-                new PluginConfig.StorageConfig("data.db"),
-                new PluginConfig.RtpConfig(
-                        10L,
-                        15L,
-                        10,
-                        new PluginConfig.CommandRtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%",
-                                Set.of())),
+                List.of("world"),
+                new PluginConfig.RtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%"),
+                new PluginConfig.RespawnConfig(List.of()),
                 new PluginConfig.ProtectionConfig(true, true, true, false, 60, 40L),
-                new PluginConfig.PostRtpConfig(
-                        true,
-                        List.of(),
-                        new PluginConfig.FeedbackConfig(
-                                true, false, 10, 40, 10, false, false, "ENTITY_ENDERMAN_TELEPORT", 1.0f, 1.0f)),
+                new PluginConfig.FeedbackConfig(
+                        false, false, 10, 40, 10, false, false, "ENTITY_ENDERMAN_TELEPORT", 1.0f, 1.0f),
+                new PluginConfig.AdvancedConfig(false, 10L, 15L, 10, Set.of(), "data.db", false),
                 new PluginConfig.MessagesConfig(
                         "[FirstJoinRTP] ",
                         new PluginConfig.PlayerMessages("ok", "fail", "t", "s", "a"),

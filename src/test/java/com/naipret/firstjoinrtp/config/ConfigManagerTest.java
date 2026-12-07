@@ -33,13 +33,20 @@ class ConfigManagerTest {
         PluginConfig config = manager.load();
 
         assertEquals("2.0.0", config.configVersion());
-        assertEquals(List.of("world"), config.general().targetWorlds());
-        assertFalse(config.general().skipExistingPlayers());
-        assertEquals("data.db", config.storage().sqliteFile());
-        assertEquals(10L, config.rtp().initialDelayTicks());
-        assertEquals(15L, config.rtp().timeoutSeconds());
-        assertEquals(10, config.rtp().minTeleportDistanceBlocks());
-        assertTrue(config.postRtp().setNativeSpawnpoint());
+        assertEquals(List.of("world"), config.worlds());
+        assertEquals("[CONSOLE] spreadplayers 0 0 150 10000 false %player%", config.rtp().command());
+        assertEquals(List.of("[CONSOLE] spawnpoint %player% %x% %y% %z%"), config.respawn().commands());
+        assertFalse(config.feedback().chatEnabled());
+        assertFalse(config.feedback().titleEnabled());
+        assertFalse(config.feedback().actionbarEnabled());
+        assertTrue(config.feedback().soundEnabled());
+        assertFalse(config.advanced().skipExistingPlayers());
+        assertEquals(10L, config.advanced().initialDelayTicks());
+        assertEquals(15L, config.advanced().timeoutSeconds());
+        assertEquals(10, config.advanced().minTeleportDistanceBlocks());
+        assertEquals(3, config.advanced().allowedTeleportCauses().size());
+        assertEquals("data.db", config.advanced().databaseFile());
+        assertFalse(config.advanced().debug());
         assertTrue(Files.exists(tempDir.resolve("config.yml")));
         assertFalse(Files.exists(tempDir.resolve("config.yml.bak")));
     }
@@ -84,55 +91,58 @@ class ConfigManagerTest {
         Path configPath = tempDir.resolve("config.yml");
         String invalidYaml = """
                 config-version: "2.0.0"
-                general:
-                  target-worlds: []
-                  skip-existing-players: true
-                storage:
-                  sqlite:
-                    file: ""
+                worlds: []
                 rtp:
+                  command: ""
+                respawn:
+                  commands: []
+                advanced:
+                  skip-existing-players: true
                   initial-delay-ticks: -5
                   timeout-seconds: 0
                   min-teleport-distance-blocks: -10
-                  command:
-                    dispatch-command: ""
-                    allowed-causes:
-                      - "BOGUS_CAUSE"
+                  allowed-teleport-causes:
+                    - "BOGUS_CAUSE"
+                  database-file: ""
                 """;
         Files.writeString(configPath, invalidYaml, StandardCharsets.UTF_8);
 
         ConfigManager manager = createManager(Logger.getLogger("ConfigManagerTest-clamp"));
         PluginConfig config = manager.load();
 
-        assertEquals(List.of("world"), config.general().targetWorlds());
-        assertTrue(config.general().skipExistingPlayers());
-        assertEquals("data.db", config.storage().sqliteFile());
-        assertEquals(0L, config.rtp().initialDelayTicks());
-        assertEquals(1L, config.rtp().timeoutSeconds());
-        assertEquals(0, config.rtp().minTeleportDistanceBlocks());
-        assertEquals(3, config.rtp().commandConfig().allowedCauses().size());
+        assertEquals(List.of("world"), config.worlds());
+        assertEquals("[CONSOLE] spreadplayers 0 0 150 10000 false %player%", config.rtp().command());
+        assertTrue(config.respawn().commands().isEmpty());
+        assertFalse(config.feedback().chatEnabled());
+        assertTrue(config.advanced().skipExistingPlayers());
+        assertEquals(0L, config.advanced().initialDelayTicks());
+        assertEquals(1L, config.advanced().timeoutSeconds());
+        assertEquals(0, config.advanced().minTeleportDistanceBlocks());
+        assertEquals(3, config.advanced().allowedTeleportCauses().size());
+        assertEquals("data.db", config.advanced().databaseFile());
 
         String updatedYaml = """
                 config-version: "2.0.0"
-                general:
-                  target-worlds:
-                    - "survival"
-                    - "resource"
-                storage:
-                  sqlite:
-                    file: "custom.db"
+                worlds:
+                  - "survival"
+                  - "resource"
                 rtp:
-                  command:
-                    dispatch-command: "[CONSOLE] cmi rt %player% %world%"
+                  command: "[CONSOLE] cmi rt %player% %world%"
+                feedback:
+                  chat-enabled: true
+                advanced:
+                  database-file: "custom.db"
                 """;
         Files.writeString(configPath, updatedYaml, StandardCharsets.UTF_8);
 
         PluginConfig reloaded = manager.load();
-        assertEquals(List.of("survival", "resource"), reloaded.general().targetWorlds());
-        assertTrue(reloaded.general().isTargetWorld("SURVIVAL"));
-        assertFalse(reloaded.general().isTargetWorld("world_nether"));
-        assertEquals("custom.db", reloaded.storage().sqliteFile());
-        assertEquals("[CONSOLE] cmi rt %player% %world%", reloaded.rtp().commandConfig().dispatchCommand());
+        assertEquals(List.of("survival", "resource"), reloaded.worlds());
+        assertTrue(reloaded.isTargetWorld("SURVIVAL"));
+        assertFalse(reloaded.isTargetWorld("world_nether"));
+        assertEquals("[CONSOLE] cmi rt %player% %world%", reloaded.rtp().command());
+        assertEquals(List.of("[CONSOLE] spawnpoint %player% %x% %y% %z%"), reloaded.respawn().commands());
+        assertTrue(reloaded.feedback().chatEnabled());
+        assertEquals("custom.db", reloaded.advanced().databaseFile());
     }
 
     private ConfigManager createManager(Logger logger) {

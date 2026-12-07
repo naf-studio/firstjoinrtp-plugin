@@ -26,6 +26,10 @@ public class ConfigManager {
     public static final String EXPECTED_CONFIG_VERSION = "2.0.0";
     public static final String CONFIG_FILE_NAME = "config.yml";
     public static final String BACKUP_FILE_NAME = "config.yml.bak";
+    private static final String DEFAULT_RTP_COMMAND =
+            "[CONSOLE] spreadplayers 0 0 150 10000 false %player%";
+    private static final String DEFAULT_RESPAWN_COMMAND =
+            "[CONSOLE] spawnpoint %player% %x% %y% %z%";
 
     private final File dataFolder;
     private final Supplier<InputStream> defaultConfigSupplier;
@@ -122,43 +126,27 @@ public class ConfigManager {
     private PluginConfig parseAndValidate(FileConfiguration yaml) {
         String configVersion = yaml.getString("config-version", EXPECTED_CONFIG_VERSION);
 
-        List<String> rawWorlds = yaml.getStringList("general.target-worlds");
-        List<String> targetWorlds = new ArrayList<>();
+        List<String> rawWorlds = yaml.getStringList("worlds");
+        List<String> worlds = new ArrayList<>();
         for (String world : rawWorlds) {
             if (world != null && !world.isBlank()) {
-                targetWorlds.add(world.trim());
+                worlds.add(world.trim());
             }
         }
-        if (targetWorlds.isEmpty()) {
-            logger.warning("general.target-worlds is empty; defaulting to [\"world\"].");
-            targetWorlds.add("world");
+        if (worlds.isEmpty()) {
+            logger.warning("worlds is empty; defaulting to [\"world\"].");
+            worlds.add("world");
         }
-        boolean skipExisting = yaml.getBoolean("general.skip-existing-players", false);
-        boolean debug = yaml.getBoolean("general.debug", false);
-        PluginConfig.GeneralConfig general = new PluginConfig.GeneralConfig(
-                Collections.unmodifiableList(targetWorlds), skipExisting, debug);
 
-        String sqliteFile = yaml.getString("storage.sqlite.file", "data.db");
-        if (sqliteFile == null || sqliteFile.isBlank()) {
-            sqliteFile = "data.db";
+        String rtpCommand = yaml.getString("rtp.command", DEFAULT_RTP_COMMAND);
+        if (rtpCommand == null || rtpCommand.isBlank()) {
+            rtpCommand = DEFAULT_RTP_COMMAND;
         }
-        PluginConfig.StorageConfig storage = new PluginConfig.StorageConfig(sqliteFile.trim());
+        PluginConfig.RtpConfig rtp = new PluginConfig.RtpConfig(rtpCommand.trim());
 
-        long initialDelayTicks = Math.max(0L, yaml.getLong("rtp.initial-delay-ticks", 10L));
-        long timeoutSeconds = Math.max(1L, yaml.getLong("rtp.timeout-seconds", 15L));
-        int minDistanceBlocks = Math.max(0, yaml.getInt("rtp.min-teleport-distance-blocks", 10));
-
-        String dispatchCommand = yaml.getString(
-                "rtp.command.dispatch-command", "[CONSOLE] spreadplayers 0 0 150 10000 false %player%");
-        if (dispatchCommand == null || dispatchCommand.isBlank()) {
-            dispatchCommand = "[CONSOLE] spreadplayers 0 0 150 10000 false %player%";
-        }
-        Set<PlayerTeleportEvent.TeleportCause> allowedCauses = parseTeleportCauses(yaml);
-        PluginConfig.CommandRtpConfig commandConfig = new PluginConfig.CommandRtpConfig(
-                dispatchCommand.trim(), Collections.unmodifiableSet(allowedCauses));
-
-        PluginConfig.RtpConfig rtp = new PluginConfig.RtpConfig(
-                initialDelayTicks, timeoutSeconds, minDistanceBlocks, commandConfig);
+        List<String> respawnCommands = parseRespawnCommands(yaml);
+        PluginConfig.RespawnConfig respawn =
+                new PluginConfig.RespawnConfig(Collections.unmodifiableList(respawnCommands));
 
         boolean hidePlayer = yaml.getBoolean("protection.hide-player", true);
         boolean preventDamage = yaml.getBoolean("protection.prevent-damage", true);
@@ -169,31 +157,61 @@ public class ConfigManager {
         PluginConfig.ProtectionConfig protection = new PluginConfig.ProtectionConfig(
                 hidePlayer, preventDamage, preventMobTarget, applyBlindness, blindnessTicks, graceTicks);
 
-        boolean setNativeSpawnpoint = yaml.getBoolean("post-rtp.set-native-spawnpoint", true);
-        List<String> rawCommands = yaml.getStringList("post-rtp.commands");
-        List<String> postCommands = new ArrayList<>();
-        for (String cmd : rawCommands) {
-            if (cmd != null && !cmd.isBlank()) {
-                postCommands.add(cmd.trim());
-            }
-        }
         PluginConfig.FeedbackConfig feedback = new PluginConfig.FeedbackConfig(
-                yaml.getBoolean("post-rtp.feedback.chat-enabled", true),
-                yaml.getBoolean("post-rtp.feedback.title-enabled", false),
-                Math.max(0, yaml.getInt("post-rtp.feedback.title-fade-in-ticks", 10)),
-                Math.max(0, yaml.getInt("post-rtp.feedback.title-stay-ticks", 40)),
-                Math.max(0, yaml.getInt("post-rtp.feedback.title-fade-out-ticks", 10)),
-                yaml.getBoolean("post-rtp.feedback.actionbar-enabled", false),
-                yaml.getBoolean("post-rtp.feedback.sound-enabled", true),
-                yaml.getString("post-rtp.feedback.sound-name", "ENTITY_ENDERMAN_TELEPORT"),
-                (float) Math.max(0.0, yaml.getDouble("post-rtp.feedback.sound-volume", 1.0)),
-                (float) Math.max(0.0, yaml.getDouble("post-rtp.feedback.sound-pitch", 1.0)));
-        PluginConfig.PostRtpConfig postRtp = new PluginConfig.PostRtpConfig(
-                setNativeSpawnpoint, Collections.unmodifiableList(postCommands), feedback);
+                yaml.getBoolean("feedback.chat-enabled", false),
+                yaml.getBoolean("feedback.title-enabled", false),
+                Math.max(0, yaml.getInt("feedback.title-fade-in-ticks", 10)),
+                Math.max(0, yaml.getInt("feedback.title-stay-ticks", 40)),
+                Math.max(0, yaml.getInt("feedback.title-fade-out-ticks", 10)),
+                yaml.getBoolean("feedback.actionbar-enabled", false),
+                yaml.getBoolean("feedback.sound-enabled", true),
+                yaml.getString("feedback.sound-name", "ENTITY_ENDERMAN_TELEPORT"),
+                (float) Math.max(0.0, yaml.getDouble("feedback.sound-volume", 1.0)),
+                (float) Math.max(0.0, yaml.getDouble("feedback.sound-pitch", 1.0)));
+
+        boolean skipExisting = yaml.getBoolean("advanced.skip-existing-players", false);
+        long initialDelayTicks = Math.max(0L, yaml.getLong("advanced.initial-delay-ticks", 10L));
+        long timeoutSeconds = Math.max(1L, yaml.getLong("advanced.timeout-seconds", 15L));
+        int minDistanceBlocks = Math.max(0, yaml.getInt("advanced.min-teleport-distance-blocks", 10));
+        Set<PlayerTeleportEvent.TeleportCause> allowedCauses = parseTeleportCauses(yaml);
+        String databaseFile = yaml.getString("advanced.database-file", "data.db");
+        if (databaseFile == null || databaseFile.isBlank()) {
+            databaseFile = "data.db";
+        }
+        boolean debug = yaml.getBoolean("advanced.debug", false);
+        PluginConfig.AdvancedConfig advanced = new PluginConfig.AdvancedConfig(
+                skipExisting,
+                initialDelayTicks,
+                timeoutSeconds,
+                minDistanceBlocks,
+                Collections.unmodifiableSet(allowedCauses),
+                databaseFile.trim(),
+                debug);
 
         PluginConfig.MessagesConfig messages = parseMessages(yaml);
 
-        return new PluginConfig(configVersion, general, storage, rtp, protection, postRtp, messages);
+        return new PluginConfig(
+                configVersion,
+                Collections.unmodifiableList(worlds),
+                rtp,
+                respawn,
+                protection,
+                feedback,
+                advanced,
+                messages);
+    }
+
+    private List<String> parseRespawnCommands(FileConfiguration yaml) {
+        if (!yaml.contains("respawn.commands")) {
+            return List.of(DEFAULT_RESPAWN_COMMAND);
+        }
+        List<String> commands = new ArrayList<>();
+        for (String cmd : yaml.getStringList("respawn.commands")) {
+            if (cmd != null && !cmd.isBlank()) {
+                commands.add(cmd.trim());
+            }
+        }
+        return commands;
     }
 
     private PluginConfig.MessagesConfig parseMessages(FileConfiguration yaml) {
@@ -260,7 +278,7 @@ public class ConfigManager {
 
     private Set<PlayerTeleportEvent.TeleportCause> parseTeleportCauses(FileConfiguration yaml) {
         Set<PlayerTeleportEvent.TeleportCause> causes = EnumSet.noneOf(PlayerTeleportEvent.TeleportCause.class);
-        List<String> raw = yaml.getStringList("rtp.command.allowed-causes");
+        List<String> raw = yaml.getStringList("advanced.allowed-teleport-causes");
         for (String name : raw) {
             if (name == null || name.isBlank()) {
                 continue;
@@ -268,7 +286,7 @@ public class ConfigManager {
             try {
                 causes.add(PlayerTeleportEvent.TeleportCause.valueOf(name.trim().toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException ex) {
-                logger.warning("Unknown TeleportCause in rtp.command.allowed-causes: " + name);
+                logger.warning("Unknown TeleportCause in advanced.allowed-teleport-causes: " + name);
             }
         }
         if (causes.isEmpty()) {

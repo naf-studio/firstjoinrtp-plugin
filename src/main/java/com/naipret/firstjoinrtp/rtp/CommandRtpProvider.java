@@ -31,12 +31,12 @@ public class CommandRtpProvider implements RtpProvider {
             World targetWorld,
             PluginConfig config,
             Consumer<String> onFailed) {
-        String rawCommand = config.rtp().commandConfig().dispatchCommand();
+        String rawCommand = config.rtp().command();
         String resolved = PlaceholderResolver.resolveLocation(
                 rawCommand, player.getName(), null, targetWorld.getName());
         CommandSpec spec = CommandSpec.parse(resolved);
         if (spec == null) {
-            onFailed.accept("Configured rtp.command.dispatch-command is empty.");
+            onFailed.accept("Configured rtp.command is empty.");
             return;
         }
 

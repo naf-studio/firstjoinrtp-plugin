@@ -114,7 +114,7 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
         if (args.length == 3 && isPlayerArgSubcommand(sub, sender)) {
             String prefix = args[2].toLowerCase(Locale.ROOT);
             List<String> worlds = new ArrayList<>();
-            for (String worldName : configSupplier.get().general().targetWorlds()) {
+            for (String worldName : configSupplier.get().worlds()) {
                 if (worldName.toLowerCase(Locale.ROOT).startsWith(prefix)) {
                     worlds.add(worldName);
                 }
@@ -155,7 +155,7 @@ public class FirstJoinRtpCommand implements CommandExecutor, TabCompleter {
         String targetName = args[1];
         List<String> worldsToCheck = args.length >= 3
                 ? List.of(args[2])
-                : config.general().targetWorlds();
+                : config.worlds();
 
         PlayerStateStorage storage = storageSupplier.get();
         UUID targetUuid;

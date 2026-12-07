@@ -29,7 +29,7 @@ public class FirstJoinRTP extends JavaPlugin {
     private ConfigManager configManager;
     private TaskScheduler taskScheduler;
     private PlayerStateStorage storage;
-    private PluginConfig.StorageConfig activeStorageConfig;
+    private String activeDatabaseFile;
     private RtpCoordinator rtpCoordinator;
     private MetricsManager metricsManager;
 
@@ -40,7 +40,7 @@ public class FirstJoinRTP extends JavaPlugin {
         PluginConfig config = configManager.load();
 
         this.taskScheduler = new FoliaTaskScheduler(this);
-        if (!initializeStorage(config.storage())) {
+        if (!initializeStorage(config.advanced().databaseFile())) {
             getLogger().severe("Disabling FirstJoinRTP because SQLite storage could not be initialized.");
             getServer().getPluginManager().disablePlugin(this);
             return;
@@ -112,13 +112,13 @@ public class FirstJoinRTP extends JavaPlugin {
             return;
         }
         PluginConfig refreshed = configManager.load();
-        if (!refreshed.storage().equals(activeStorageConfig)) {
-            initializeStorage(refreshed.storage());
+        if (!refreshed.advanced().databaseFile().equals(activeDatabaseFile)) {
+            initializeStorage(refreshed.advanced().databaseFile());
         }
     }
 
-    private boolean initializeStorage(PluginConfig.StorageConfig storageConfig) {
-        File dbFile = new File(getDataFolder(), storageConfig.sqliteFile());
+    private boolean initializeStorage(String databaseFile) {
+        File dbFile = new File(getDataFolder(), databaseFile);
         PlayerStateStorage candidate = new SqliteStorage(dbFile, getLogger());
         try {
             candidate.initialize();
@@ -131,7 +131,7 @@ public class FirstJoinRTP extends JavaPlugin {
             this.storage.shutdown();
         }
         this.storage = candidate;
-        this.activeStorageConfig = storageConfig;
+        this.activeDatabaseFile = databaseFile;
         return true;
     }
 }

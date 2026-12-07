@@ -76,7 +76,7 @@ public class RtpCoordinator {
         }
 
         PluginConfig config = configSupplier.get();
-        if (!config.general().isTargetWorld(world.getName())) {
+        if (!config.isTargetWorld(world.getName())) {
             logDebug(config, "Skipping " + player.getName() + ": world '" + world.getName() + "' is not a target.");
             return;
         }
@@ -84,7 +84,7 @@ public class RtpCoordinator {
             logDebug(config, "Skipping " + player.getName() + ": holds " + BYPASS_PERMISSION + ".");
             return;
         }
-        if (config.general().skipExistingPlayers() && player.hasPlayedBefore()) {
+        if (config.advanced().skipExistingPlayers() && player.hasPlayedBefore()) {
             logDebug(config, "Skipping " + player.getName() + ": existing player and skip-existing-players is true.");
             return;
         }
@@ -141,15 +141,15 @@ public class RtpCoordinator {
             return;
         }
 
-        if (!config.rtp().commandConfig().allowedCauses().contains(event.getCause())) {
+        if (!config.advanced().allowedTeleportCauses().contains(event.getCause())) {
             logDebug(config, "Ignoring teleport for " + player.getName() + ": cause " + event.getCause()
-                    + " is not in allowed-causes.");
+                    + " is not in allowed-teleport-causes.");
             return;
         }
 
         Location from = event.getFrom();
         World fromWorld = from.getWorld();
-        int minDistance = config.rtp().minTeleportDistanceBlocks();
+        int minDistance = config.advanced().minTeleportDistanceBlocks();
         if (fromWorld != null
                 && fromWorld.equals(toWorld)
                 && from.distanceSquared(to) < (double) minDistance * minDistance) {
@@ -215,7 +215,7 @@ public class RtpCoordinator {
 
         protectionManager.applyProtections(player, config);
 
-        long delayTicks = config.rtp().initialDelayTicks();
+        long delayTicks = config.advanced().initialDelayTicks();
         if (delayTicks <= 0L) {
             dispatchProvider(player, targetWorld, session);
         } else {
@@ -238,7 +238,7 @@ public class RtpCoordinator {
         }
 
         PluginConfig config = configSupplier.get();
-        long timeoutTicks = config.rtp().timeoutSeconds() * 20L;
+        long timeoutTicks = config.advanced().timeoutSeconds() * 20L;
         ScheduledTaskHandle timeoutHandle = scheduler.runGlobalLater(() -> {
             if (stateMachine.cancelIfState(uuid, RtpState.AWAITING_TELEPORT)) {
                 logWarning(config.messages().console().rtpTimeout(), Map.of(
@@ -331,7 +331,7 @@ public class RtpCoordinator {
     }
 
     private void logDebug(PluginConfig config, String message) {
-        if (config.general().debug()) {
+        if (config.advanced().debug()) {
             logger.info("[Debug] " + message);
         }
     }

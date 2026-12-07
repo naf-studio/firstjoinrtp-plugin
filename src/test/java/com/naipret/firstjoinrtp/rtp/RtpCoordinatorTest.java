@@ -241,22 +241,21 @@ class RtpCoordinatorTest {
             boolean skipExisting, long initialDelay, long graceTicks, boolean debug) {
         return new PluginConfig(
                 "2.0.0",
-                new PluginConfig.GeneralConfig(List.of("world"), skipExisting, debug),
-                new PluginConfig.StorageConfig("data.db"),
-                new PluginConfig.RtpConfig(
+                List.of("world"),
+                new PluginConfig.RtpConfig("[CONSOLE] spreadplayers 0 0 150 1000 false %player%"),
+                new PluginConfig.RespawnConfig(List.of()),
+                new PluginConfig.ProtectionConfig(true, true, true, false, 60, graceTicks),
+                new PluginConfig.FeedbackConfig(
+                        false, false, 10, 40, 10, false, false, "ENTITY_ENDERMAN_TELEPORT", 1.0f, 1.0f),
+                new PluginConfig.AdvancedConfig(
+                        skipExisting,
                         initialDelay,
                         15L,
                         10,
-                        new PluginConfig.CommandRtpConfig(
-                                "[CONSOLE] spreadplayers 0 0 150 1000 false %player%",
-                                Set.of(PlayerTeleportEvent.TeleportCause.COMMAND,
-                                        PlayerTeleportEvent.TeleportCause.PLUGIN))),
-                new PluginConfig.ProtectionConfig(true, true, true, false, 60, graceTicks),
-                new PluginConfig.PostRtpConfig(
-                        true,
-                        List.of(),
-                        new PluginConfig.FeedbackConfig(
-                                true, false, 10, 40, 10, false, false, "ENTITY_ENDERMAN_TELEPORT", 1.0f, 1.0f)),
+                        Set.of(PlayerTeleportEvent.TeleportCause.COMMAND,
+                                PlayerTeleportEvent.TeleportCause.PLUGIN),
+                        "data.db",
+                        debug),
                 new PluginConfig.MessagesConfig(
                         "[FirstJoinRTP] ",
                         new PluginConfig.PlayerMessages("Success", "Failed", "Title", "Subtitle", "Bar"),

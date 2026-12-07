@@ -15,73 +15,60 @@
 config-version: "2.0.0"
 
 # ------------------------------------------------------------------------------
-# General Settings
+# Target Worlds
 # ------------------------------------------------------------------------------
-general:
-  # List of world names where first-join RTP triggers when a player enters
-  # that world for the first time. Comparison is case-insensitive.
-  target-worlds:
-    - "world"
-
-  # When true, players who already joined the server before this plugin was
-  # installed (Player#hasPlayedBefore() returns true) skip first-join RTP.
-  skip-existing-players: false
-
-  # When true, writes additional diagnostic details to the server console.
-  debug: false
+# List of world names where first-join RTP triggers when a player enters that
+# world for the first time. Comparison is case-insensitive.
+worlds:
+  - "world"
 
 # ------------------------------------------------------------------------------
-# Storage Settings
-# ------------------------------------------------------------------------------
-storage:
-  sqlite:
-    # Local SQLite database file inside plugins/FirstJoinRTP/.
-    file: "data.db"
-
-# ------------------------------------------------------------------------------
-# Random Teleport Settings
+# Random Teleport
 # ------------------------------------------------------------------------------
 rtp:
-  # Ticks to wait after join or world change before starting RTP.
-  # Allows login plugins and client chunk state to settle.
-  initial-delay-ticks: 10
-
-  # Maximum seconds allowed for an active RTP sequence before cancelling and
-  # restoring player visibility and protections.
-  timeout-seconds: 15
-
-  # Minimum block distance required to treat a teleport event as the RTP
-  # destination. Prevents minor spawn adjustments from completing the sequence
-  # prematurely.
-  min-teleport-distance-blocks: 10
-
-  command:
-    # Command executed to trigger random teleportation.
-    # Supports [CONSOLE] (default if omitted) and [PLAYER] prefixes.
-    # Placeholders: %player%, %world%
-    #
-    # Verified Configuration Presets:
-    #   Vanilla spreadplayers:
-    #     dispatch-command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
-    #   CMI:
-    #     dispatch-command: "[CONSOLE] cmi rt %player% %world%"
-    #   BetterRTP:
-    #     dispatch-command: "[CONSOLE] betterrtp player %player% %world%"
-    #   HuskHomes:
-    #     dispatch-command: "[CONSOLE] huskhomes:rtp %player% %world%"
-    #   EssentialsX (console cannot target another player with /tpr; requires
-    #   essentials.tpr permission on the player):
-    #     dispatch-command: "[PLAYER] essentials:tpr"
-    dispatch-command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
-
-    # TeleportCause enum values accepted as completion triggers.
-    allowed-causes:
-      - "COMMAND"
-      - "PLUGIN"
-      - "UNKNOWN"
+  # Command executed to trigger random teleportation.
+  # Supports [CONSOLE] (default if omitted) and [PLAYER] prefixes.
+  # Placeholders: %player%, %world%
+  #
+  # Verified Configuration Presets:
+  #   Vanilla spreadplayers:
+  #     command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
+  #   CMI:
+  #     command: "[CONSOLE] cmi rt %player% %world%"
+  #   BetterRTP:
+  #     command: "[CONSOLE] betterrtp player %player% %world%"
+  #   HuskHomes:
+  #     command: "[CONSOLE] huskhomes:rtp %player% %world%"
+  #   EssentialsX (console cannot target another player with /tpr; requires
+  #   essentials.tpr permission on the player):
+  #     command: "[PLAYER] essentials:tpr"
+  command: "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
 
 # ------------------------------------------------------------------------------
-# Player Protection Settings
+# Respawn and Post-Teleport Commands
+# ------------------------------------------------------------------------------
+respawn:
+  # Ordered commands executed after a successful RTP.
+  # Prefix each entry with [CONSOLE] or [PLAYER] (defaults to [CONSOLE]).
+  # Placeholders: %player%, %world%, %x%, %y%, %z%, %yaw%, %pitch%
+  # Set to [] to disable all respawn and post-teleport commands.
+  #
+  # Verified Configuration Presets:
+  #   Vanilla /spawnpoint (default):
+  #     - "[CONSOLE] spawnpoint %player% %x% %y% %z%"
+  #   CMI sethome:
+  #     - "[CONSOLE] cmi sethome firstspawn %player% -p -l:%world%;%x%;%y%;%z% -overwrite"
+  #   HuskHomes (requires huskhomes.command.sethome on the player):
+  #     - "[PLAYER] huskhomes:sethome firstspawn"
+  #   EssentialsX (requires essentials.sethome on the player):
+  #     - "[PLAYER] essentials:sethome firstspawn"
+  #   Disable:
+  #     commands: []
+  commands:
+    - "[CONSOLE] spawnpoint %player% %x% %y% %z%"
+
+# ------------------------------------------------------------------------------
+# Player Protection
 # ------------------------------------------------------------------------------
 protection:
   # Hide the player from other online players during teleportation and grace.
@@ -103,39 +90,58 @@ protection:
   grace-period-ticks: 40
 
 # ------------------------------------------------------------------------------
-# Post-RTP Action Pipeline
+# Player Feedback
 # ------------------------------------------------------------------------------
-post-rtp:
-  # Assign the landing location as the player's native respawn location
-  # (Player#setRespawnLocation(location, true)).
-  set-native-spawnpoint: true
+# Visual and audio feedback delivered to the player after teleportation.
+# Text templates are configured under the messages section below.
+feedback:
+  chat-enabled: false
 
-  # Ordered commands executed after a successful RTP.
-  # Prefix each entry with [CONSOLE] or [PLAYER] (defaults to [CONSOLE]).
-  # Placeholders: %player%, %world%, %x%, %y%, %z%, %yaw%, %pitch%
-  #
-  # Examples:
-  #   - "[CONSOLE] spawnpoint %player% %x% %y% %z%"
-  #   - "[CONSOLE] cmi sethome firstspawn %player% -p -l:%world%;%x%;%y%;%z% -overwrite"
-  #   - "[PLAYER] me arrived at %x% %y% %z%"
-  commands: []
+  title-enabled: false
+  title-fade-in-ticks: 10
+  title-stay-ticks: 40
+  title-fade-out-ticks: 10
 
-  # Visual and audio feedback delivered to the player after teleportation.
-  feedback:
-    chat-enabled: true
+  actionbar-enabled: false
 
-    title-enabled: false
-    title-fade-in-ticks: 10
-    title-stay-ticks: 40
-    title-fade-out-ticks: 10
+  sound-enabled: true
+  # Bukkit Sound enum name or namespaced key (for example ENTITY_ENDERMAN_TELEPORT).
+  sound-name: "ENTITY_ENDERMAN_TELEPORT"
+  sound-volume: 1.0
+  sound-pitch: 1.0
 
-    actionbar-enabled: false
+# ------------------------------------------------------------------------------
+# Advanced Settings
+# ------------------------------------------------------------------------------
+advanced:
+  # When true, players who already joined the server before this plugin was
+  # installed (Player#hasPlayedBefore() returns true) skip first-join RTP.
+  skip-existing-players: false
 
-    sound-enabled: true
-    # Bukkit Sound enum name or namespaced key (for example ENTITY_ENDERMAN_TELEPORT).
-    sound-name: "ENTITY_ENDERMAN_TELEPORT"
-    sound-volume: 1.0
-    sound-pitch: 1.0
+  # Ticks to wait after join or world change before starting RTP.
+  # Allows login plugins and client chunk state to settle.
+  initial-delay-ticks: 10
+
+  # Maximum seconds allowed for an active RTP sequence before cancelling and
+  # restoring player visibility and protections.
+  timeout-seconds: 15
+
+  # Minimum block distance required to treat a teleport event as the RTP
+  # destination. Prevents minor spawn adjustments from completing the sequence
+  # prematurely.
+  min-teleport-distance-blocks: 10
+
+  # TeleportCause enum values accepted as completion triggers.
+  allowed-teleport-causes:
+    - "COMMAND"
+    - "PLUGIN"
+    - "UNKNOWN"
+
+  # Local SQLite database file inside plugins/FirstJoinRTP/.
+  database-file: "data.db"
+
+  # When true, writes additional diagnostic details to the server console.
+  debug: false
 
 # ------------------------------------------------------------------------------
 # Messages
