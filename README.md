@@ -34,7 +34,7 @@ FirstJoinRTP does not impose a fixed random teleport or home mechanism. Instead,
 ## Commands and Permissions
 
 | Command | Permission | Description |
-|---|---|---|
+| --- | --- | --- |
 | `/firstjoinrtp reload` | `firstjoinrtp.admin.reload` | Reloads `config.yml` and reinitializes SQLite storage if the database file changed. |
 | `/firstjoinrtp status <player> [world]` | `firstjoinrtp.admin.status` | Displays per-world completion status for an online or offline player. |
 | `/firstjoinrtp reset <player> [world]` | `firstjoinrtp.admin.reset` | Resets completion state for one world or all worlds for an online or offline player. |
@@ -59,7 +59,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete module layout 
 
 ## Building from Source
 
-Requires JDK 17 or newer. Use the bundled Maven Wrapper:
+Requires JDK 17 or newer. Use the bundled Maven Wrapper.
+
+On Linux:
 
 ```bash
 ./mvnw clean verify spotless:check checkstyle:check spotbugs:check
@@ -73,7 +75,9 @@ On Windows:
 
 The shaded plugin jar is written to `target/FirstJoinRTP-<version>.jar`. Local builds default `bstats.plugin.id` to `0` so telemetry stays disabled during development.
 
-To run local headless smoke tests against Paper or Folia:
+To run local headless smoke tests against Paper or Folia.
+
+On Linux:
 
 ```bash
 ./scripts/smoke-test.sh paper 1.21.11
@@ -91,8 +95,8 @@ On Windows:
 
 - Architecture and threading model: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Configuration reference: [docs/CONFIGURATION.md](docs/CONFIGURATION.md)
-- Modrinth project page template: [MODRINTH.md](MODRINTH.md)
 - Engineering writing style guide: [docs/WRITING_STYLE.md](docs/WRITING_STYLE.md)
+- Modrinth project page: [MODRINTH.md](MODRINTH.md)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
 - Security policy: [SECURITY.md](SECURITY.md)
 
