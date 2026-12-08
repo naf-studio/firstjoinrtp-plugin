@@ -212,7 +212,7 @@ jobs:
           curl -fsSL -X POST "https://api.modrinth.com/v2/version" \
             -H "Authorization: ${MODRINTH_TOKEN}" \
             -H "User-Agent: naf-studio/firstjoinrtp-plugin (${TAG_NAME})" \
-            -F "data=${PAYLOAD}" \
+            --form-string "data=${PAYLOAD}" \
             -F "file=@${JAR_PATH};filename=${JAR_NAME};type=application/java-archive"
 
   sync-modrinth-description:
