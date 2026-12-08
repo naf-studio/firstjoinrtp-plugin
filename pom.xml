@@ -20,7 +20,7 @@
         <checkstyle.version>14.5.0</checkstyle.version>
         <spotbugs.plugin.version>4.10.5.0</spotbugs.plugin.version>
         <spotbugs.version>4.10.5</spotbugs.version>
-        <folialib.version>0.5.1</folialib.version>
+        <folialib.version>0.5.2</folialib.version>
         <bstats.version>3.2.1</bstats.version>
         <bstats.plugin.id>0</bstats.plugin.id>
         <plugin.loaders>bukkit,spigot,paper,purpur,folia</plugin.loaders>
