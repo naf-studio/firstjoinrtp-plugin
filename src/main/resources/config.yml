@@ -31,7 +31,7 @@ rtp:
   # Placeholders: %player%, %world%
   # Set to [] to disable random teleportation.
   #
-  # Verified Configuration Presets:
+  # Example Command Setups:
   #   Vanilla spreadplayers (default):
   #     - "[CONSOLE] spreadplayers 0 0 150 10000 false %player%"
   #   CMI:
@@ -57,7 +57,7 @@ respawn:
   # Placeholders: %player%, %world%, %x%, %y%, %z%, %yaw%, %pitch%
   # Set to [] to disable all respawn and post-teleport commands.
   #
-  # Verified Configuration Presets:
+  # Example Command Setups:
   #   Vanilla /spawnpoint (default):
   #     - "[CONSOLE] spawnpoint %player% %x% %y% %z%"
   #   CMI sethome:

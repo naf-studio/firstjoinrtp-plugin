@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$UserAgent = "FirstJoinRTP-SmokeTest/2.0.0 (https://github.com/naf-studio/firstjoinrtp-plugin)"
+$UserAgent = "FirstJoinRTP-SmokeTest (https://github.com/naf-studio/firstjoinrtp-plugin)"
 
 if ([string]::IsNullOrWhiteSpace($PluginJar)) {
     $candidate = Get-ChildItem -Path "target" -Filter "FirstJoinRTP-*.jar" -File -ErrorAction SilentlyContinue |
