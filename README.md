@@ -52,7 +52,7 @@ FirstJoinRTP coordinates first-join teleportation through four components:
 
 - `RtpCoordinator`: Tracks per-player RTP sessions across `PENDING`, `AWAITING_TELEPORT`, `GRACE_PERIOD`, and `COMPLETED` states, enforces timeouts, and coordinates protection restoration on completion or disconnect.
 - `TaskScheduler`: Abstracts global, entity, and async scheduling through shaded `FoliaLib` so all tasks run safely on both traditional Bukkit servers and Folia region threads.
-- `SqlitePlayerStateRepository`: Persists per-world player completion records in `plugins/FirstJoinRTP/data.db` on background threads.
+- `SqliteStorage`: Persists per-world player completion records in `plugins/FirstJoinRTP/data.db` on background threads.
 - `PostRtpActionPipeline`: Resolves coordinate placeholders, runs ordered `respawn.commands`, and delivers configured chat, title, actionbar, and sound feedback after landing.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete module layout and threading contract.
