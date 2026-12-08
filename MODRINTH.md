@@ -2,7 +2,7 @@
 
 A lightweight plugin providing safe first-join RTP and spawnpoint setup via commands with third-party hooks.
 
-FirstJoinRTP does not lock your server into a single random teleport or home system. You choose the exact commands it runs for random teleportation (`rtp.commands`) and for respawn or home setup (`respawn.commands`), and you can set either list to `[]` if you only want one stage. It runs on Bukkit, Spigot, Paper, Purpur, and Folia.
+FirstJoinRTP does not lock your server into a single random teleport or home system. You choose the exact commands it runs for random teleportation (`rtp.commands`) and for respawn or home setup (`respawn.commands`).
 
 ## How It Works
 
@@ -56,6 +56,6 @@ The parent permission `firstjoinrtp.admin.*` grants all administrative subcomman
 
 ## Links
 
-- [Configuration Reference](https://github.com/naf-studio/firstjoinrtp-plugin/blob/main/docs/CONFIGURATION.md)
+- [Configuration](https://github.com/naf-studio/firstjoinrtp-plugin/blob/main/docs/CONFIGURATION.md)
 - [Changelog](https://github.com/naf-studio/firstjoinrtp-plugin/blob/main/CHANGELOG.md)
-- [Issue Tracker](https://github.com/naf-studio/firstjoinrtp-plugin/issues)
+- [Issues](https://github.com/naf-studio/firstjoinrtp-plugin/issues)
