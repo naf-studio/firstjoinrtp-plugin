@@ -1,36 +1,29 @@
 # FirstJoinRTP
 
-FirstJoinRTP is a lightweight plugin for Spigot, Paper, Purpur, Gale, LeafMC, and Folia that coordinates safe first-join random teleportation and post-teleport respawn or home setup.
+A lightweight plugin providing safe first-join RTP and spawnpoint setup via commands with third-party hooks.
 
-## Features
+FirstJoinRTP does not lock your server into a single random teleport or home system. You choose the exact commands it runs for random teleportation (`rtp.commands`) and for respawn or home setup (`respawn.commands`), and you can set either list to `[]` if you only want one stage. It runs on Bukkit, Spigot, Paper, Purpur, and Folia.
 
-- Triggers configurable random teleportation commands when a player enters a configured target world for the first time, supporting both direct joins and lobby or limbo world transitions.
-- Executes ordered respawn and post-teleport commands after landing, allowing vanilla `/spawnpoint` or third-party home plugins such as CMI, HuskHomes, and EssentialsX.
-- Protects players during teleportation and landing with temporary player hiding, damage cancellation, mob target cancellation, optional blindness, and a configurable grace period.
-- Persists per-world player completion state in a local SQLite database (`plugins/FirstJoinRTP/data.db`) without requiring an external SQL server.
-- Runs natively on Folia region and entity schedulers as well as traditional Bukkit and Paper servers.
+## How It Works
 
-## Compatibility
+1. A new player enters one of your configured worlds for the first time.
+2. FirstJoinRTP hides the player and cancels incoming damage and hostile mob targeting while running your configured random teleport command.
+3. Once the player lands at the new location, FirstJoinRTP runs your configured respawn or home commands and plays optional feedback such as sounds, titles, or messages.
+4. After a short grace period, protections end and the player is marked as completed for that world so the sequence does not repeat on future joins.
 
-| Requirement | Supported Targets |
-| --- | --- |
-| Minecraft Versions | `1.20.4` through `1.20.6`, `1.21.x`, and `26.x` |
-| Server Software | Spigot, Paper, Purpur, Gale, LeafMC, and Folia |
-| Java Runtime | OpenJDK 17, 21, and 25 |
-
-## Installation
+## Quick Setup
 
 1. Download `FirstJoinRTP-<version>.jar` from the Versions tab on Modrinth.
 2. Place the jar file into your server `plugins` directory.
-3. Restart the server to generate `plugins/FirstJoinRTP/config.yml` and `plugins/FirstJoinRTP/data.db`.
-4. Edit `rtp.commands` and `respawn.commands` in `config.yml` to match your server setup.
-5. Run `/firstjoinrtp reload` from the console or as an operator to apply changes.
+3. Start the server to generate `plugins/FirstJoinRTP/config.yml`.
+4. Edit `worlds`, `rtp.commands`, and `respawn.commands` in `config.yml` to match your server setup.
+5. Run `/firstjoinrtp reload` from the console or as an operator to apply your changes.
 
-## Verified Plugin Presets
+## Command Examples
 
-FirstJoinRTP delegates random teleportation and respawn assignment to commands configured in `config.yml`, supporting `[CONSOLE]` and `[PLAYER]` execution prefixes.
+FirstJoinRTP runs any command you configure with `[CONSOLE]` or `[PLAYER]` prefixes, so it can work alongside vanilla Minecraft commands or common third-party RTP and home plugins. Set either command list to `[]` to disable that stage.
 
-| Integration | `rtp.commands` Preset | `respawn.commands` Preset |
+| Plugin | `rtp.commands` Example | `respawn.commands` Example |
 | --- | --- | --- |
 | Vanilla | `[CONSOLE] spreadplayers 0 0 150 10000 false %player%` | `[CONSOLE] spawnpoint %player% %x% %y% %z%` |
 | CMI | `[CONSOLE] cmi rt %player% %world%` | `[CONSOLE] cmi sethome firstspawn %player% -p -l:%world%;%x%;%y%;%z% -overwrite` |

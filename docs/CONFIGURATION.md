@@ -16,7 +16,7 @@ When FirstJoinRTP detects a `config.yml` whose `config-version` does not match t
 
 - `rtp.commands`: Ordered list of `[CONSOLE]` (default) and `[PLAYER]` commands executed to trigger random teleportation. Supports `%player%` and `%world%` placeholders. Set to `[]` to disable random teleportation.
 
-Verified command presets embedded in `config.yml`:
+Example command setups embedded in `config.yml` for working alongside vanilla Minecraft or common third-party plugins:
 
 ```yaml
 # Vanilla spreadplayers (default)
@@ -47,7 +47,7 @@ commands: []
 
 - `respawn.commands`: Ordered list of `[CONSOLE]` and `[PLAYER]` commands executed after a successful RTP. Supports `%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%yaw%`, and `%pitch%`. Defaults to `["[CONSOLE] spawnpoint %player% %x% %y% %z%"]`. Set to `[]` to disable all respawn and post-teleport commands.
 
-Verified respawn presets embedded in `config.yml`:
+Example respawn command setups embedded in `config.yml`:
 
 ```yaml
 # Vanilla /spawnpoint (default)

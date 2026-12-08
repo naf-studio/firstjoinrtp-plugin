@@ -8,7 +8,7 @@
     <artifactId>FirstJoinRTP</artifactId>
     <version>2.0.0</version>
     <name>FirstJoinRTP</name>
-    <description>Lightweight plugin providing safe first-join RTP and spawnpoint setup across Spigot, Paper, and Folia.</description>
+    <description>A lightweight plugin providing safe first-join RTP and spawnpoint setup via commands with third-party hooks.</description>
     <url>https://github.com/naf-studio/firstjoinrtp-plugin</url>
 
     <properties>
@@ -23,6 +23,8 @@
         <folialib.version>0.5.1</folialib.version>
         <bstats.version>3.2.1</bstats.version>
         <bstats.plugin.id>0</bstats.plugin.id>
+        <plugin.loaders>bukkit,spigot,paper,purpur,folia</plugin.loaders>
+        <plugin.minecraft.versions>1.20.4,1.20.5,1.20.6,1.21,1.21.1,1.21.2,1.21.3,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1,26.1.1,26.1.2,26.2,26.3</plugin.minecraft.versions>
         <compiler.plugin.version>3.16.0</compiler.plugin.version>
         <resources.plugin.version>3.5.0</resources.plugin.version>
         <jar.plugin.version>3.5.1</jar.plugin.version>

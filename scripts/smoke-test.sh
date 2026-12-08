@@ -5,7 +5,7 @@ PLATFORM="${1:-paper}"
 MC_VERSION="${2:-1.21.11}"
 PLUGIN_JAR="${3:-}"
 TIMEOUT_SECONDS="${SMOKE_TIMEOUT_SECONDS:-180}"
-USER_AGENT="FirstJoinRTP-SmokeTest/2.0.0 (https://github.com/naf-studio/firstjoinrtp-plugin)"
+USER_AGENT="FirstJoinRTP-SmokeTest (https://github.com/naf-studio/firstjoinrtp-plugin)"
 
 if [[ "${PLATFORM}" != "paper" && "${PLATFORM}" != "folia" ]]; then
     echo "Unsupported platform: ${PLATFORM}. Expected 'paper' or 'folia'." >&2
